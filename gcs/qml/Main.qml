@@ -1,0 +1,148 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+import MiniGcs
+
+ApplicationWindow {
+    id: window
+
+    width: 1480
+    height: 920
+    minimumWidth: 1200
+    minimumHeight: 760
+    visible: true
+    title: "mini-gcs"
+    color: Theme.background
+
+    Material.theme: Material.Dark
+    Material.accent: Theme.accent
+    Material.primary: Theme.panel
+    Material.background: Theme.panel
+
+    header: StatusBar {}
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        Rectangle {
+            Layout.preferredWidth: 370
+            Layout.fillHeight: true
+            color: Theme.panel
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
+
+                TabBar {
+                    id: tabs
+                    Layout.fillWidth: true
+                    TabButton { text: qsTr("Mission") }
+                    TabButton { text: qsTr("Replay") }
+                    TabButton { text: qsTr("Events") }
+                }
+
+                StackLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    currentIndex: tabs.currentIndex
+
+                    MissionPanel {}
+                    ReplayPanel {}
+                    EventLog {}
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillHeight: true
+            implicitWidth: 1
+            color: Theme.border
+        }
+
+        MapView {
+            id: map
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+        }
+
+        Rectangle {
+            Layout.fillHeight: true
+            implicitWidth: 1
+            color: Theme.border
+        }
+
+        Rectangle {
+            Layout.preferredWidth: 350
+            Layout.fillHeight: true
+            color: Theme.panel
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 10
+
+                ArtificialHorizon {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 300
+                    roll: Gcs.vehicle.roll
+                    pitch: Gcs.vehicle.pitch
+                    heading: Gcs.vehicle.yaw
+                    groundSpeed: Gcs.vehicle.groundSpeed
+                    altitude: Gcs.vehicle.altitude
+                    linkLost: !Gcs.link.connected && !Gcs.replay.active
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    BatteryIndicator {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        percent: Gcs.vehicle.batteryPercent
+                        voltage: Gcs.vehicle.voltage
+                        current: Gcs.vehicle.current
+                        active: Gcs.vehicle.hasHeartbeat
+                    }
+                    SignalIndicator {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        rssi: Gcs.vehicle.rssi
+                        lossPercent: Gcs.link.lossPercent
+                        active: Gcs.link.connected || Gcs.replay.active
+                    }
+                }
+
+                TelemetryGrid {
+                    Layout.fillWidth: true
+                }
+
+                Item { Layout.fillHeight: true }
+
+                CommandBar {
+                    Layout.fillWidth: true
+                }
+            }
+        }
+    }
+
+    Toast {
+        id: toast
+        x: map.x + (map.width - width) / 2
+        y: parent.height - height - 60
+    }
+
+    Connections {
+        target: Gcs
+        function onNotification(message, severity) { toast.show(message, severity) }
+    }
+
+    Connections {
+        target: Gcs.replay
+        function onLoadedChanged() {
+            if (Gcs.replay.active)
+                tabs.currentIndex = 1
+        }
+    }
+}

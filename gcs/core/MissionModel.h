@@ -1,0 +1,77 @@
+#pragma once
+
+#include "geo/GeoUtils.h"
+
+#include <QAbstractListModel>
+#include <QVariantList>
+#include <QtQml/qqmlregistration.h>
+
+class MissionModel : public QAbstractListModel
+{
+    Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("Owned by Gcs")
+    Q_PROPERTY(int count READ count NOTIFY countChanged)
+    Q_PROPERTY(double totalDistance READ totalDistance NOTIFY pathChanged)
+    Q_PROPERTY(double estimatedDuration READ estimatedDuration NOTIFY pathChanged)
+    Q_PROPERTY(QVariantList path READ path NOTIFY pathChanged)
+    Q_PROPERTY(int currentIndex READ currentIndex NOTIFY currentIndexChanged)
+    Q_PROPERTY(bool synced READ isSynced NOTIFY syncedChanged)
+    Q_PROPERTY(double defaultAltitude READ defaultAltitude WRITE setDefaultAltitude NOTIFY defaultAltitudeChanged)
+
+public:
+    enum Roles { LatitudeRole = Qt::UserRole + 1, LongitudeRole, AltitudeRole, CurrentRole };
+
+    struct Waypoint
+    {
+        double latitude = 0;
+        double longitude = 0;
+        double altitude = 0;
+    };
+
+    static constexpr double kCruiseSpeed = 15.0;
+
+    explicit MissionModel(QObject *parent = nullptr);
+
+    int rowCount(const QModelIndex &parent = {}) const override;
+    QVariant data(const QModelIndex &index, int role) const override;
+    bool setData(const QModelIndex &index, const QVariant &value, int role) override;
+    Qt::ItemFlags flags(const QModelIndex &index) const override;
+    QHash<int, QByteArray> roleNames() const override;
+
+    int count() const { return int(m_waypoints.size()); }
+    double totalDistance() const;
+    double estimatedDuration() const { return totalDistance() / kCruiseSpeed; }
+    QVariantList path() const;
+    int currentIndex() const { return m_currentIndex; }
+    bool isSynced() const { return m_synced; }
+    double defaultAltitude() const { return m_defaultAltitude; }
+
+    QList<Waypoint> waypoints() const { return m_waypoints; }
+    void setWaypoints(const QList<Waypoint> &waypoints);
+    void setCurrentIndex(int index);
+    void setSynced(bool synced);
+    void setDefaultAltitude(double altitude);
+
+    Q_INVOKABLE void append(double latitude, double longitude);
+    Q_INVOKABLE void setPosition(int index, double latitude, double longitude);
+    Q_INVOKABLE void setAltitude(int index, double altitude);
+    Q_INVOKABLE void remove(int index);
+    Q_INVOKABLE void move(int from, int to);
+    Q_INVOKABLE void clear();
+
+signals:
+    void countChanged();
+    void pathChanged();
+    void currentIndexChanged();
+    void syncedChanged();
+    void defaultAltitudeChanged();
+
+private:
+    void modified();
+
+    QList<Waypoint> m_waypoints;
+    int m_currentIndex = -1;
+    bool m_synced = false;
+    double m_defaultAltitude = 50.0;
+};
