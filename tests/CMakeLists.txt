@@ -7,4 +7,8 @@ endfunction()
 
 add_gcs_test(tst_codec gcs_common)
 add_gcs_test(tst_geo gcs_common)
+add_gcs_test(tst_missionplanner gcs_core)
+add_gcs_test(tst_missionmodel gcs_core)
+add_gcs_test(tst_telemetrylog gcs_core)
 add_gcs_test(tst_vehiclesim uav_sim_core)
+add_gcs_test(tst_integration gcs_core uav_sim_core)
