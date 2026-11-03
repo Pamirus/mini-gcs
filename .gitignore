@@ -1,0 +1,7 @@
+build*/
+*.user
+*.user.*
+.qtcreator/
+.DS_Store
+compile_commands.json
+*.mgl
