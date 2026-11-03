@@ -7,3 +7,4 @@ endfunction()
 
 add_gcs_test(tst_codec gcs_common)
 add_gcs_test(tst_geo gcs_common)
+add_gcs_test(tst_vehiclesim uav_sim_core)
