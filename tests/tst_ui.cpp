@@ -27,11 +27,15 @@ private slots:
     void markersFollowTheMap();
     void dragIsOneStep();
     void clickDoesNotMoveAWaypoint();
+    void undoButtonsAndKeys();
+    void deleteOnTheMapCanBeUndone();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
     QPoint onMap(const MissionModel::Waypoint &waypoint) const { return onMap(waypoint.latitude, waypoint.longitude); }
+    QPoint centerOf(const QQuickItem *item) const;
     void drag(QPoint from, QPoint by);
+    void press(QKeySequence::StandardKey key) { QTest::keySequence(m_window, QKeySequence(key)); }
 
     std::unique_ptr<GcsCore> m_core;
     std::unique_ptr<QQmlApplicationEngine> m_engine;
@@ -74,6 +78,11 @@ void TestUi::cleanup()
 QPoint TestUi::onMap(double latitude, double longitude) const
 {
     return m_map->mapToScene(m_projection->toScreen(latitude, longitude)).toPoint();
+}
+
+QPoint TestUi::centerOf(const QQuickItem *item) const
+{
+    return item->mapToScene({item->width() / 2, item->height() / 2}).toPoint();
 }
 
 void TestUi::drag(QPoint from, QPoint by)
@@ -130,6 +139,44 @@ void TestUi::clickDoesNotMoveAWaypoint()
     drag(onMap(before) + QPoint(9, 0), {2, 2});
     QVERIFY(mission->waypoints().first() == before);
     QCOMPARE(m_core->history()->count(), 1);
+}
+
+void TestUi::undoButtonsAndKeys()
+{
+    const auto *undo = m_window->findChild<QQuickItem *>(QStringLiteral("undoButton"));
+    const auto *redo = m_window->findChild<QQuickItem *>(QStringLiteral("redoButton"));
+    QVERIFY(undo && redo);
+    QVERIFY(!undo->isEnabled() && !redo->isEnabled());
+
+    MissionModel *mission = m_core->mission();
+    mission->append(39.9215, 32.8535);
+    mission->append(39.9200, 32.8550);
+    QVERIFY(undo->isEnabled() && !redo->isEnabled());
+
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, centerOf(undo));
+    QCOMPARE(mission->count(), 1);
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, centerOf(redo));
+    QCOMPARE(mission->count(), 2);
+
+    press(QKeySequence::Undo);
+    press(QKeySequence::Undo);
+    QCOMPARE(mission->count(), 0);
+    QVERIFY(!undo->isEnabled());
+    press(QKeySequence::Redo);
+    QCOMPARE(mission->count(), 1);
+}
+
+void TestUi::deleteOnTheMapCanBeUndone()
+{
+    MissionModel *mission = m_core->mission();
+    mission->append(39.9215, 32.8535);
+    mission->append(39.9200, 32.8550);
+    const QList<MissionModel::Waypoint> before = mission->waypoints();
+
+    QTest::mouseClick(m_window, Qt::RightButton, {}, onMap(before.first()));
+    QTRY_COMPARE(mission->count(), 1);
+    press(QKeySequence::Undo);
+    QVERIFY(mission->waypoints() == before);
 }
 
 QTEST_MAIN(TestUi)

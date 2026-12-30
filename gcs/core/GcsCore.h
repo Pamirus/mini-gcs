@@ -58,6 +58,8 @@ public:
     QStringList recordings() const { return m_recordings; }
     QString logDirectory() const { return m_logDirectory; }
 
+    Q_INVOKABLE void undo();
+    Q_INVOKABLE void redo();
     Q_INVOKABLE bool generateSurvey(double spacing, double angle);
     Q_INVOKABLE void uploadMission();
     Q_INVOKABLE void downloadMission();

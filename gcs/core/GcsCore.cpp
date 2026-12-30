@@ -92,6 +92,24 @@ GcsCore *GcsCore::create(QQmlEngine *, QJSEngine *jsEngine)
     return s_instance;
 }
 
+void GcsCore::undo()
+{
+    if (!m_history->canUndo())
+        return;
+    const QString text = m_history->undoText();
+    m_history->undo();
+    emit notification(tr("Undone: %1").arg(text), Info);
+}
+
+void GcsCore::redo()
+{
+    if (!m_history->canRedo())
+        return;
+    const QString text = m_history->redoText();
+    m_history->redo();
+    emit notification(tr("Redone: %1").arg(text), Info);
+}
+
 bool GcsCore::generateSurvey(double spacing, double angle)
 {
     if (!m_surveyArea->isValid()) {

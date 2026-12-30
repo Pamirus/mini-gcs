@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Shapes
 import MiniGcs
 
@@ -466,6 +467,7 @@ Item {
         property string text
         property bool checked: false
         property int fontSize: 12
+        readonly property alias hovered: area.containsMouse
         signal clicked()
 
         implicitWidth: Math.max(32, label.implicitWidth + 20)
@@ -488,6 +490,38 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: button.clicked()
+        }
+    }
+
+    component HistoryButton: MapButton {
+        id: historyButton
+        property string name
+        property string editText
+        property bool mirrored: false
+
+        opacity: enabled ? 1 : 0.35
+        Accessible.role: Accessible.Button
+        Accessible.name: name
+        Accessible.description: editText
+        Accessible.onPressAction: clicked()
+        ToolTip.visible: hovered && enabled
+        ToolTip.delay: 500
+        ToolTip.text: qsTr("%1: %2").arg(name).arg(editText)
+
+        Shape {
+            anchors.centerIn: parent
+            width: 16
+            height: 16
+            preferredRendererType: Shape.CurveRenderer
+            transform: Scale { origin.x: 8; xScale: historyButton.mirrored ? -1 : 1 }
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: Theme.text
+                strokeWidth: 1.8
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: "M 5.5 2.5 L 2 6 L 5.5 9.5 M 2 6 H 10 A 3.75 3.75 0 0 1 10 13.5 H 6" }
+            }
         }
     }
 
@@ -520,6 +554,27 @@ Item {
                     checked: root.tool === modelData.tool
                     onClicked: root.tool = modelData.tool
                 }
+            }
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 1
+                height: 20
+                color: Theme.border
+            }
+            HistoryButton {
+                objectName: "undoButton"
+                name: qsTr("Undo")
+                editText: Gcs.history.undoText
+                enabled: Gcs.history.canUndo
+                onClicked: Gcs.undo()
+            }
+            HistoryButton {
+                objectName: "redoButton"
+                name: qsTr("Redo")
+                editText: Gcs.history.redoText
+                mirrored: true
+                enabled: Gcs.history.canRedo
+                onClicked: Gcs.redo()
             }
         }
     }

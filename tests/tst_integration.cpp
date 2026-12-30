@@ -24,6 +24,7 @@ private slots:
     void missionDownloadSurvivesPacketLoss();
     void linkLossIsDetected();
     void editDuringUploadIsNotOnVehicle();
+    void downloadCanBeUndone();
 
 private:
     void start(double packetLoss = 0.0);
@@ -195,6 +196,26 @@ void TestIntegration::editDuringUploadIsNotOnVehicle()
     QVERIFY(!mission->isSynced());
 
     mission->setAltitude(0, mission->defaultAltitude());
+    QVERIFY(mission->isSynced());
+}
+
+void TestIntegration::downloadCanBeUndone()
+{
+    startCore();
+    MissionModel *mission = m_core->mission();
+    mission->append(m_home.lat, m_home.lon);
+    const QList<MissionModel::Waypoint> drawn = mission->waypoints();
+
+    m_vehicle->setMission(zigzag(4));
+    m_core->downloadMission();
+    QTRY_COMPARE(mission->count(), 4);
+    QVERIFY(mission->isSynced());
+
+    m_core->undo();
+    QVERIFY(mission->waypoints() == drawn);
+    QVERIFY(!mission->isSynced());
+    m_core->redo();
+    QCOMPARE(mission->count(), 4);
     QVERIFY(mission->isSynced());
 }
 

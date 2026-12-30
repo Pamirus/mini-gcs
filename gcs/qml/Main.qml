@@ -22,6 +22,17 @@ ApplicationWindow {
 
     header: StatusBar {}
 
+    Shortcut {
+        sequences: [StandardKey.Undo]
+        enabled: Gcs.history.canUndo
+        onActivated: Gcs.undo()
+    }
+    Shortcut {
+        sequences: [StandardKey.Redo]
+        enabled: Gcs.history.canRedo
+        onActivated: Gcs.redo()
+    }
+
     RowLayout {
         anchors.fill: parent
         spacing: 0
