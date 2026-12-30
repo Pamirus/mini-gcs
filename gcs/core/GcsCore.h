@@ -1,5 +1,6 @@
 #pragma once
 
+#include "EditHistory.h"
 #include "LinkManager.h"
 #include "MissionModel.h"
 #include "MissionTransfer.h"
@@ -82,6 +83,7 @@ private:
 
     LinkManager *m_link;
     VehicleState *m_vehicle;
+    EditHistory *m_history;
     MissionModel *m_mission;
     PolygonModel *m_surveyArea;
     PolygonModel *m_geofence;

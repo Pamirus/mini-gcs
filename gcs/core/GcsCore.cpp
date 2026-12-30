@@ -12,7 +12,8 @@ GcsCore::GcsCore(const LinkConfig &config, QObject *parent)
     : QObject(parent)
     , m_link(new LinkManager(config, this))
     , m_vehicle(new VehicleState(this))
-    , m_mission(new MissionModel(this))
+    , m_history(new EditHistory(this))
+    , m_mission(new MissionModel(m_history, this))
     , m_surveyArea(new PolygonModel(this))
     , m_geofence(new PolygonModel(this))
     , m_transfer(new MissionTransfer(m_link, this))
@@ -61,7 +62,7 @@ GcsCore::GcsCore(const LinkConfig &config, QObject *parent)
             const QList<proto::MissionItem> items = m_transfer->items();
             for (const proto::MissionItem &item : items)
                 waypoints.append({item.latitude, item.longitude, item.altitude});
-            m_mission->setWaypoints(waypoints);
+            m_mission->replace(waypoints, tr("download mission"));
             m_mission->setSynced(true);
         }
         logEvent(message, success ? Info : Error, true);
@@ -106,7 +107,7 @@ bool GcsCore::generateSurvey(double spacing, double angle)
     waypoints.reserve(path.size());
     for (const geo::Coordinate &c : path)
         waypoints.append({c.lat, c.lon, m_mission->defaultAltitude()});
-    m_mission->setWaypoints(waypoints);
+    m_mission->replace(waypoints, tr("generate survey"));
 
     logEvent(tr("Survey generated: %1 waypoints, %2 km")
                  .arg(path.size())

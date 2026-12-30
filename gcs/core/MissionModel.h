@@ -6,6 +6,8 @@
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
+class EditHistory;
+
 class MissionModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -27,11 +29,13 @@ public:
         double latitude = 0;
         double longitude = 0;
         double altitude = 0;
+
+        bool operator==(const Waypoint &) const = default;
     };
 
     static constexpr double kCruiseSpeed = 15.0;
 
-    explicit MissionModel(QObject *parent = nullptr);
+    explicit MissionModel(EditHistory *history, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -48,7 +52,7 @@ public:
     double defaultAltitude() const { return m_defaultAltitude; }
 
     QList<Waypoint> waypoints() const { return m_waypoints; }
-    void setWaypoints(const QList<Waypoint> &waypoints);
+    void replace(const QList<Waypoint> &waypoints, const QString &editText);
     void setCurrentIndex(int index);
     void setSynced(bool synced);
     void setDefaultAltitude(double altitude);
@@ -68,8 +72,16 @@ signals:
     void defaultAltitudeChanged();
 
 private:
+    void change(int row, const Waypoint &waypoint, const QString &editText);
+
+    void insertAt(int row, const Waypoint &waypoint);
+    void removeAt(int row);
+    void moveTo(int from, int to);
+    void assignAt(int row, const Waypoint &waypoint);
+    void assign(const QList<Waypoint> &waypoints);
     void modified();
 
+    EditHistory *m_history;
     QList<Waypoint> m_waypoints;
     int m_currentIndex = -1;
     bool m_synced = false;

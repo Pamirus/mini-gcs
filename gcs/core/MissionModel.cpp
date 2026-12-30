@@ -1,11 +1,13 @@
 #include "MissionModel.h"
 
+#include "EditHistory.h"
 #include "MissionPlanner.h"
 
 #include <QPointF>
 
-MissionModel::MissionModel(QObject *parent)
+MissionModel::MissionModel(EditHistory *history, QObject *parent)
     : QAbstractListModel(parent)
+    , m_history(history)
 {
 }
 
@@ -74,15 +76,13 @@ QVariantList MissionModel::path() const
     return result;
 }
 
-void MissionModel::setWaypoints(const QList<Waypoint> &waypoints)
+void MissionModel::replace(const QList<Waypoint> &waypoints, const QString &editText)
 {
-    beginResetModel();
-    m_waypoints = waypoints;
-    m_currentIndex = -1;
-    endResetModel();
-    emit countChanged();
-    emit currentIndexChanged();
-    modified();
+    if (waypoints == m_waypoints)
+        return;
+    m_history->apply(editText,
+                     [this, waypoints] { assign(waypoints); },
+                     [this, previous = m_waypoints] { assign(previous); });
 }
 
 void MissionModel::setCurrentIndex(int index)
@@ -116,59 +116,102 @@ void MissionModel::setDefaultAltitude(double altitude)
 
 void MissionModel::append(double latitude, double longitude)
 {
-    beginInsertRows({}, count(), count());
-    m_waypoints.append({latitude, longitude, m_defaultAltitude});
-    endInsertRows();
-    emit countChanged();
-    modified();
+    const int row = count();
+    const Waypoint waypoint{latitude, longitude, m_defaultAltitude};
+    m_history->apply(tr("add waypoint %1").arg(row + 1),
+                     [this, row, waypoint] { insertAt(row, waypoint); },
+                     [this, row] { removeAt(row); });
 }
 
 void MissionModel::setPosition(int index, double latitude, double longitude)
 {
     if (index < 0 || index >= count())
         return;
-    m_waypoints[index].latitude = latitude;
-    m_waypoints[index].longitude = longitude;
-    emit dataChanged(this->index(index), this->index(index), {LatitudeRole, LongitudeRole});
-    modified();
+    Waypoint waypoint = m_waypoints.at(index);
+    waypoint.latitude = latitude;
+    waypoint.longitude = longitude;
+    change(index, waypoint, tr("move waypoint %1").arg(index + 1));
 }
 
 void MissionModel::setAltitude(int index, double altitude)
 {
-    if (index < 0 || index >= count() || qFuzzyCompare(m_waypoints.at(index).altitude, altitude))
+    if (index < 0 || index >= count())
         return;
-    m_waypoints[index].altitude = altitude;
-    emit dataChanged(this->index(index), this->index(index), {AltitudeRole});
-    modified();
+    Waypoint waypoint = m_waypoints.at(index);
+    waypoint.altitude = altitude;
+    change(index, waypoint, tr("change altitude of waypoint %1").arg(index + 1));
 }
 
 void MissionModel::remove(int index)
 {
     if (index < 0 || index >= count())
         return;
-    beginRemoveRows({}, index, index);
-    m_waypoints.removeAt(index);
-    endRemoveRows();
-    emit countChanged();
-    modified();
+    m_history->apply(tr("delete waypoint %1").arg(index + 1),
+                     [this, index] { removeAt(index); },
+                     [this, index, waypoint = m_waypoints.at(index)] { insertAt(index, waypoint); });
 }
 
 void MissionModel::move(int from, int to)
 {
     if (from < 0 || from >= count() || to < 0 || to >= count() || from == to)
         return;
+    m_history->apply(tr("reorder waypoint %1").arg(from + 1),
+                     [this, from, to] { moveTo(from, to); },
+                     [this, from, to] { moveTo(to, from); });
+}
+
+void MissionModel::clear()
+{
+    replace({}, tr("clear mission"));
+}
+
+void MissionModel::change(int row, const Waypoint &waypoint, const QString &editText)
+{
+    const Waypoint previous = m_waypoints.at(row);
+    if (waypoint == previous)
+        return;
+    m_history->apply(editText,
+                     [this, row, waypoint] { assignAt(row, waypoint); },
+                     [this, row, previous] { assignAt(row, previous); });
+}
+
+void MissionModel::insertAt(int row, const Waypoint &waypoint)
+{
+    beginInsertRows({}, row, row);
+    m_waypoints.insert(row, waypoint);
+    endInsertRows();
+    emit countChanged();
+    modified();
+}
+
+void MissionModel::removeAt(int row)
+{
+    beginRemoveRows({}, row, row);
+    m_waypoints.removeAt(row);
+    endRemoveRows();
+    emit countChanged();
+    modified();
+}
+
+void MissionModel::moveTo(int from, int to)
+{
     beginMoveRows({}, from, from, {}, to > from ? to + 1 : to);
     m_waypoints.move(from, to);
     endMoveRows();
     modified();
 }
 
-void MissionModel::clear()
+void MissionModel::assignAt(int row, const Waypoint &waypoint)
 {
-    if (m_waypoints.isEmpty())
-        return;
+    m_waypoints[row] = waypoint;
+    emit dataChanged(index(row), index(row), {LatitudeRole, LongitudeRole, AltitudeRole});
+    modified();
+}
+
+void MissionModel::assign(const QList<Waypoint> &waypoints)
+{
     beginResetModel();
-    m_waypoints.clear();
+    m_waypoints = waypoints;
     m_currentIndex = -1;
     endResetModel();
     emit countChanged();

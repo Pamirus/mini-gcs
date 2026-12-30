@@ -1,7 +1,9 @@
+#include "EditHistory.h"
 #include "MissionModel.h"
 #include "PolygonModel.h"
 
 #include <QAbstractItemModelTester>
+#include <QRandomGenerator>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -15,11 +17,13 @@ private slots:
     void editsInvalidateSync();
     void currentRoleFollowsVehicle();
     void polygonContains();
+    void everyEditCanBeUndone();
 };
 
 void TestMissionModel::editingKeepsModelConsistent()
 {
-    MissionModel model;
+    EditHistory history;
+    MissionModel model(&history);
     QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
 
     model.setDefaultAltitude(60);
@@ -44,11 +48,17 @@ void TestMissionModel::editingKeepsModelConsistent()
 
     model.clear();
     QCOMPARE(model.count(), 0);
+
+    const int steps = history.count();
+    model.clear();
+    model.replace({}, QStringLiteral("load"));
+    QCOMPARE(history.count(), steps);
 }
 
 void TestMissionModel::distanceAndDurationFollowEdits()
 {
-    MissionModel model;
+    EditHistory history;
+    MissionModel model(&history);
     QSignalSpy pathSpy(&model, &MissionModel::pathChanged);
 
     model.append(0.0, 0.0);
@@ -64,7 +74,8 @@ void TestMissionModel::distanceAndDurationFollowEdits()
 
 void TestMissionModel::editsInvalidateSync()
 {
-    MissionModel model;
+    EditHistory history;
+    MissionModel model(&history);
     model.append(39.92, 32.85);
     model.setSynced(true);
     QVERIFY(model.isSynced());
@@ -75,8 +86,9 @@ void TestMissionModel::editsInvalidateSync()
 
 void TestMissionModel::currentRoleFollowsVehicle()
 {
-    MissionModel model;
-    model.setWaypoints({{39.92, 32.85, 50}, {39.93, 32.86, 50}});
+    EditHistory history;
+    MissionModel model(&history);
+    model.replace({{39.92, 32.85, 50}, {39.93, 32.86, 50}}, QStringLiteral("load"));
     QSignalSpy dataSpy(&model, &QAbstractItemModel::dataChanged);
 
     model.setCurrentIndex(1);
@@ -111,6 +123,43 @@ void TestMissionModel::polygonContains()
     QCOMPARE(fence.count(), 3);
     fence.clear();
     QVERIFY(!fence.isValid());
+}
+
+void TestMissionModel::everyEditCanBeUndone()
+{
+    EditHistory history;
+    MissionModel model(&history);
+    QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+
+    QRandomGenerator random(42);
+    const auto coordinate = [&random] { return 30.0 + random.generateDouble(); };
+
+    QList<QList<MissionModel::Waypoint>> missions{model.waypoints()};
+    while (history.count() < 200) {
+        const int index = random.bounded(model.count() + 1);
+        switch (random.bounded(10)) {
+        case 0: model.clear(); break;
+        case 1: model.replace({{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}, QStringLiteral("load")); break;
+        case 2: model.remove(index); break;
+        case 3: model.move(index, random.bounded(model.count() + 1)); break;
+        case 4: model.setAltitude(index, random.bounded(5, 300)); break;
+        case 5: model.setPosition(index, coordinate(), coordinate()); break;
+        default: model.append(coordinate(), coordinate()); break;
+        }
+        if (history.count() == missions.size())
+            missions.append(model.waypoints());
+    }
+
+    for (qsizetype i = missions.size() - 1; i > 0; --i) {
+        QVERIFY(model.waypoints() == missions.at(i));
+        history.undo();
+    }
+    QCOMPARE(model.count(), 0);
+    QVERIFY(!history.canUndo());
+    for (qsizetype i = 1; i < missions.size(); ++i) {
+        history.redo();
+        QVERIFY(model.waypoints() == missions.at(i));
+    }
 }
 
 QTEST_GUILESS_MAIN(TestMissionModel)
