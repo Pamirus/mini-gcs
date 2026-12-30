@@ -284,6 +284,9 @@ Item {
         signal dragged(var coordinate)
         signal removeRequested()
 
+        property point pressPosition
+        property bool dragging: false
+
         anchors.fill: parent
         anchors.margins: -6
         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -291,15 +294,25 @@ Item {
         preventStealing: true
 
         onPressed: (mouse) => {
-            if (mouse.button === Qt.RightButton)
+            if (mouse.button === Qt.RightButton) {
                 Qt.callLater(() => dragArea.removeRequested())
+                return
+            }
+            pressPosition = mapToItem(root, mouse.x, mouse.y)
+            dragging = false
+            Gcs.history.beginGesture()
         }
         onPositionChanged: (mouse) => {
             if (!(pressedButtons & Qt.LeftButton))
                 return
             const p = mapToItem(root, mouse.x, mouse.y)
+            if (!dragging && Math.hypot(p.x - pressPosition.x, p.y - pressPosition.y) < 5)
+                return
+            dragging = true
             dragArea.dragged(proj.toCoordinate(p.x, p.y))
         }
+        onReleased: Gcs.history.endGesture()
+        onCanceled: Gcs.history.endGesture()
     }
 
     component VertexMarker: Rectangle {

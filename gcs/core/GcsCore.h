@@ -23,6 +23,7 @@ class GcsCore : public QObject
     QML_SINGLETON
     Q_PROPERTY(LinkManager *link READ link CONSTANT)
     Q_PROPERTY(VehicleState *vehicle READ vehicle CONSTANT)
+    Q_PROPERTY(EditHistory *history READ history CONSTANT)
     Q_PROPERTY(MissionModel *mission READ mission CONSTANT)
     Q_PROPERTY(PolygonModel *surveyArea READ surveyArea CONSTANT)
     Q_PROPERTY(PolygonModel *geofence READ geofence CONSTANT)
@@ -45,6 +46,7 @@ public:
 
     LinkManager *link() const { return m_link; }
     VehicleState *vehicle() const { return m_vehicle; }
+    EditHistory *history() const { return m_history; }
     MissionModel *mission() const { return m_mission; }
     PolygonModel *surveyArea() const { return m_surveyArea; }
     PolygonModel *geofence() const { return m_geofence; }

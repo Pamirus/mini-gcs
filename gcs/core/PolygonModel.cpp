@@ -60,7 +60,8 @@ void PolygonModel::setPosition(int index, double latitude, double longitude)
     const QString text = m_kind == Kind::Geofence ? tr("move fence corner %1") : tr("move survey corner %1");
     m_history->apply(text.arg(index + 1),
                      [this, index, latitude, longitude] { assignAt(index, {latitude, longitude}); },
-                     [this, index, previous = m_points.at(index)] { assignAt(index, previous); });
+                     [this, index, previous = m_points.at(index)] { assignAt(index, previous); },
+                     EditHistory::Merge::WithinGesture);
 }
 
 void PolygonModel::remove(int index)

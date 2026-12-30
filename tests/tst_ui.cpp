@@ -1,5 +1,7 @@
+#include "EditHistory.h"
 #include "GcsCore.h"
 #include "MapProjection.h"
+#include "MissionModel.h"
 
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
@@ -23,9 +25,13 @@ private slots:
     void cleanup();
 
     void markersFollowTheMap();
+    void dragIsOneStep();
+    void clickDoesNotMoveAWaypoint();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
+    QPoint onMap(const MissionModel::Waypoint &waypoint) const { return onMap(waypoint.latitude, waypoint.longitude); }
+    void drag(QPoint from, QPoint by);
 
     std::unique_ptr<GcsCore> m_core;
     std::unique_ptr<QQmlApplicationEngine> m_engine;
@@ -70,6 +76,14 @@ QPoint TestUi::onMap(double latitude, double longitude) const
     return m_map->mapToScene(m_projection->toScreen(latitude, longitude)).toPoint();
 }
 
+void TestUi::drag(QPoint from, QPoint by)
+{
+    QTest::mousePress(m_window, Qt::LeftButton, {}, from);
+    for (int i = 1; i <= 10; ++i)
+        QTest::mouseMove(m_window, from + by * i / 10);
+    QTest::mouseRelease(m_window, Qt::LeftButton, {}, from + by);
+}
+
 void TestUi::markersFollowTheMap()
 {
     const double latitude = 39.9215;
@@ -77,11 +91,7 @@ void TestUi::markersFollowTheMap()
     m_core->mission()->append(latitude, longitude);
     const QPoint before = onMap(latitude, longitude);
 
-    const QPoint start = m_map->mapToScene({200, 600}).toPoint();
-    QTest::mousePress(m_window, Qt::LeftButton, {}, start);
-    for (int i = 1; i <= 10; ++i)
-        QTest::mouseMove(m_window, start + QPoint(10, -8) * i);
-    QTest::mouseRelease(m_window, Qt::LeftButton, {}, start + QPoint(100, -80));
+    drag(m_map->mapToScene({200, 600}).toPoint(), {100, -80});
     const QPoint after = onMap(latitude, longitude);
     QCOMPARE(after, before + QPoint(100, -80));
 
@@ -91,6 +101,35 @@ void TestUi::markersFollowTheMap()
     QCOMPARE(m_core->mission()->count(), 1);
     QTest::mouseClick(m_window, Qt::RightButton, {}, after);
     QTRY_COMPARE(m_core->mission()->count(), 0);
+}
+
+void TestUi::dragIsOneStep()
+{
+    MissionModel *mission = m_core->mission();
+    mission->append(39.9215, 32.8535);
+    const MissionModel::Waypoint before = mission->waypoints().first();
+    const QPoint start = onMap(before);
+
+    drag(start, {60, 40});
+    const MissionModel::Waypoint after = mission->waypoints().first();
+    QCOMPARE(onMap(after), start + QPoint(60, 40));
+    QCOMPARE(m_core->history()->count(), 2);
+
+    m_core->history()->undo();
+    QVERIFY(mission->waypoints().first() == before);
+    m_core->history()->redo();
+    QVERIFY(mission->waypoints().first() == after);
+}
+
+void TestUi::clickDoesNotMoveAWaypoint()
+{
+    MissionModel *mission = m_core->mission();
+    mission->append(39.9215, 32.8535);
+    const MissionModel::Waypoint before = mission->waypoints().first();
+
+    drag(onMap(before) + QPoint(9, 0), {2, 2});
+    QVERIFY(mission->waypoints().first() == before);
+    QCOMPARE(m_core->history()->count(), 1);
 }
 
 QTEST_MAIN(TestUi)

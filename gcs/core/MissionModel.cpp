@@ -170,7 +170,8 @@ void MissionModel::change(int row, const Waypoint &waypoint, const QString &edit
         return;
     m_history->apply(editText,
                      [this, row, waypoint] { assignAt(row, waypoint); },
-                     [this, row, previous] { assignAt(row, previous); });
+                     [this, row, previous] { assignAt(row, previous); },
+                     EditHistory::Merge::WithinGesture);
 }
 
 void MissionModel::insertAt(int row, const Waypoint &waypoint)
