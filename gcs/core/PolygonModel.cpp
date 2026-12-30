@@ -1,11 +1,14 @@
 #include "PolygonModel.h"
 
+#include "EditHistory.h"
 #include "MissionPlanner.h"
 
 #include <QPointF>
 
-PolygonModel::PolygonModel(QObject *parent)
+PolygonModel::PolygonModel(Kind kind, EditHistory *history, QObject *parent)
     : QAbstractListModel(parent)
+    , m_kind(kind)
+    , m_history(history)
 {
 }
 
@@ -43,43 +46,74 @@ QVariantList PolygonModel::path() const
 
 void PolygonModel::append(double latitude, double longitude)
 {
-    beginInsertRows({}, int(m_points.size()), int(m_points.size()));
-    m_points.append({latitude, longitude});
-    endInsertRows();
-    emit changed();
+    const int row = count();
+    const QString text = m_kind == Kind::Geofence ? tr("add fence corner %1") : tr("add survey corner %1");
+    m_history->apply(text.arg(row + 1),
+                     [this, row, latitude, longitude] { insertAt(row, {latitude, longitude}); },
+                     [this, row] { removeAt(row); });
 }
 
 void PolygonModel::setPosition(int index, double latitude, double longitude)
 {
-    if (index < 0 || index >= m_points.size())
+    if (index < 0 || index >= count())
         return;
-    m_points[index] = {latitude, longitude};
-    const QModelIndex modelIndex = this->index(index);
-    emit dataChanged(modelIndex, modelIndex, {LatitudeRole, LongitudeRole});
-    emit changed();
+    const QString text = m_kind == Kind::Geofence ? tr("move fence corner %1") : tr("move survey corner %1");
+    m_history->apply(text.arg(index + 1),
+                     [this, index, latitude, longitude] { assignAt(index, {latitude, longitude}); },
+                     [this, index, previous = m_points.at(index)] { assignAt(index, previous); });
 }
 
 void PolygonModel::remove(int index)
 {
-    if (index < 0 || index >= m_points.size())
+    if (index < 0 || index >= count())
         return;
-    beginRemoveRows({}, index, index);
-    m_points.removeAt(index);
-    endRemoveRows();
-    emit changed();
+    const QString text = m_kind == Kind::Geofence ? tr("delete fence corner %1") : tr("delete survey corner %1");
+    m_history->apply(text.arg(index + 1),
+                     [this, index] { removeAt(index); },
+                     [this, index, point = m_points.at(index)] { insertAt(index, point); });
 }
 
 void PolygonModel::clear()
 {
     if (m_points.isEmpty())
         return;
-    beginResetModel();
-    m_points.clear();
-    endResetModel();
-    emit changed();
+    m_history->apply(m_kind == Kind::Geofence ? tr("clear geofence") : tr("clear survey area"),
+                     [this] { assign({}); },
+                     [this, previous = m_points] { assign(previous); });
 }
 
 bool PolygonModel::contains(double latitude, double longitude) const
 {
     return planner::contains(m_points, {latitude, longitude});
+}
+
+void PolygonModel::insertAt(int row, geo::Coordinate point)
+{
+    beginInsertRows({}, row, row);
+    m_points.insert(row, point);
+    endInsertRows();
+    emit changed();
+}
+
+void PolygonModel::removeAt(int row)
+{
+    beginRemoveRows({}, row, row);
+    m_points.removeAt(row);
+    endRemoveRows();
+    emit changed();
+}
+
+void PolygonModel::assignAt(int row, geo::Coordinate point)
+{
+    m_points[row] = point;
+    emit dataChanged(index(row), index(row), {LatitudeRole, LongitudeRole});
+    emit changed();
+}
+
+void PolygonModel::assign(const QList<geo::Coordinate> &points)
+{
+    beginResetModel();
+    m_points = points;
+    endResetModel();
+    emit changed();
 }

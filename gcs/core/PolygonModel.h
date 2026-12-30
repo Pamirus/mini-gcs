@@ -6,6 +6,8 @@
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
+class EditHistory;
+
 class PolygonModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -17,8 +19,9 @@ class PolygonModel : public QAbstractListModel
 
 public:
     enum Roles { LatitudeRole = Qt::UserRole + 1, LongitudeRole };
+    enum class Kind { SurveyArea, Geofence };
 
-    explicit PolygonModel(QObject *parent = nullptr);
+    PolygonModel(Kind kind, EditHistory *history, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -39,5 +42,12 @@ signals:
     void changed();
 
 private:
+    void insertAt(int row, geo::Coordinate point);
+    void removeAt(int row);
+    void assignAt(int row, geo::Coordinate point);
+    void assign(const QList<geo::Coordinate> &points);
+
+    Kind m_kind;
+    EditHistory *m_history;
     QList<geo::Coordinate> m_points;
 };

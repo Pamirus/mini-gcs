@@ -112,7 +112,8 @@ void TestMissionModel::currentRoleFollowsVehicle()
 
 void TestMissionModel::polygonContains()
 {
-    PolygonModel fence;
+    EditHistory history;
+    PolygonModel fence(PolygonModel::Kind::Geofence, &history);
     QAbstractItemModelTester tester(&fence, QAbstractItemModelTester::FailureReportingMode::QtTest);
 
     fence.append(39.90, 32.80);
@@ -138,37 +139,62 @@ void TestMissionModel::polygonContains()
 void TestMissionModel::everyEditCanBeUndone()
 {
     EditHistory history;
-    MissionModel model(&history);
-    QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+    MissionModel mission(&history);
+    PolygonModel survey(PolygonModel::Kind::SurveyArea, &history);
+    PolygonModel fence(PolygonModel::Kind::Geofence, &history);
+    const auto failOnError = QAbstractItemModelTester::FailureReportingMode::QtTest;
+    QAbstractItemModelTester missionTester(&mission, failOnError);
+    QAbstractItemModelTester surveyTester(&survey, failOnError);
+    QAbstractItemModelTester fenceTester(&fence, failOnError);
+
+    struct Plan
+    {
+        QList<MissionModel::Waypoint> mission;
+        QVariantList survey;
+        QVariantList fence;
+        bool operator==(const Plan &) const = default;
+    };
+    const auto plan = [&] { return Plan{mission.waypoints(), survey.path(), fence.path()}; };
 
     QRandomGenerator random(42);
     const auto coordinate = [&random] { return 30.0 + random.generateDouble(); };
-
-    QList<QList<MissionModel::Waypoint>> missions{model.waypoints()};
-    while (history.count() < 200) {
-        const int index = random.bounded(model.count() + 1);
-        switch (random.bounded(10)) {
-        case 0: model.clear(); break;
-        case 1: model.replace({{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}, QStringLiteral("load")); break;
-        case 2: model.remove(index); break;
-        case 3: model.move(index, random.bounded(model.count() + 1)); break;
-        case 4: model.setAltitude(index, random.bounded(5, 300)); break;
-        case 5: model.setPosition(index, coordinate(), coordinate()); break;
-        default: model.append(coordinate(), coordinate()); break;
+    const auto edit = [&](PolygonModel &polygon) {
+        const int index = random.bounded(polygon.count() + 1);
+        switch (random.bounded(8)) {
+        case 0: polygon.clear(); break;
+        case 1: polygon.remove(index); break;
+        case 2: case 3: polygon.setPosition(index, coordinate(), coordinate()); break;
+        default: polygon.append(coordinate(), coordinate()); break;
         }
-        if (history.count() == missions.size())
-            missions.append(model.waypoints());
+    };
+
+    QList<Plan> plans{plan()};
+    while (history.count() < 300) {
+        const int index = random.bounded(mission.count() + 1);
+        switch (random.bounded(14)) {
+        case 0: mission.clear(); break;
+        case 1: mission.replace({{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}, QStringLiteral("load")); break;
+        case 2: case 3: mission.remove(index); break;
+        case 4: mission.move(index, random.bounded(mission.count() + 1)); break;
+        case 5: mission.setAltitude(index, random.bounded(5, 300)); break;
+        case 6: mission.setPosition(index, coordinate(), coordinate()); break;
+        case 7: case 8: edit(survey); break;
+        case 9: case 10: edit(fence); break;
+        default: mission.append(coordinate(), coordinate()); break;
+        }
+        if (history.count() == plans.size())
+            plans.append(plan());
     }
 
-    for (qsizetype i = missions.size() - 1; i > 0; --i) {
-        QVERIFY(model.waypoints() == missions.at(i));
+    for (qsizetype i = plans.size() - 1; i > 0; --i) {
+        QVERIFY(plan() == plans.at(i));
         history.undo();
     }
-    QCOMPARE(model.count(), 0);
+    QVERIFY(plan() == plans.first());
     QVERIFY(!history.canUndo());
-    for (qsizetype i = 1; i < missions.size(); ++i) {
+    for (qsizetype i = 1; i < plans.size(); ++i) {
         history.redo();
-        QVERIFY(model.waypoints() == missions.at(i));
+        QVERIFY(plan() == plans.at(i));
     }
 }
 
