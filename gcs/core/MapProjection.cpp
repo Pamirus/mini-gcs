@@ -67,7 +67,7 @@ void MapProjection::setViewportHeight(double height)
     notify();
 }
 
-QPointF MapProjection::toScreen(double latitude, double longitude) const
+QPointF MapProjection::toScreen(double latitude, double longitude, int) const
 {
     const QPointF offset = (geo::toMercator({latitude, longitude}) - m_center) * worldSize();
     return offset + QPointF(m_width / 2.0, m_height / 2.0);

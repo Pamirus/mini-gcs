@@ -12,3 +12,6 @@ add_gcs_test(tst_missionmodel gcs_core)
 add_gcs_test(tst_telemetrylog gcs_core)
 add_gcs_test(tst_vehiclesim uav_sim_core)
 add_gcs_test(tst_integration gcs_core uav_sim_core)
+add_gcs_test(tst_ui gcs_core gcs_coreplugin Qt6::QuickControls2)
+# The CI machines have no GPU.
+set_property(TEST tst_ui APPEND PROPERTY ENVIRONMENT "QT_QUICK_BACKEND=software")

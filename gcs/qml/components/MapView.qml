@@ -310,7 +310,7 @@ Item {
         property var polygon
         property color tint
 
-        readonly property point position: { proj.revision; return proj.toScreen(latitude, longitude) }
+        readonly property point position: proj.toScreen(latitude, longitude, proj.revision)
 
         x: position.x - width / 2
         y: position.y - height / 2
@@ -338,10 +338,8 @@ Item {
     }
 
     Rectangle {
-        readonly property point position: {
-            proj.revision
-            return proj.toScreen(root.vehicle.homeLatitude, root.vehicle.homeLongitude)
-        }
+        readonly property point position:
+            proj.toScreen(root.vehicle.homeLatitude, root.vehicle.homeLongitude, proj.revision)
         visible: root.vehicle.hasHome
         x: position.x - width / 2
         y: position.y - height / 2
@@ -370,7 +368,7 @@ Item {
             required property real altitude
             required property bool current
 
-            readonly property point position: { proj.revision; return proj.toScreen(latitude, longitude) }
+            readonly property point position: proj.toScreen(latitude, longitude, proj.revision)
             readonly property bool outsideFence: {
                 if (!Gcs.geofence.valid)
                     return false
@@ -414,10 +412,8 @@ Item {
     }
 
     Item {
-        readonly property point position: {
-            proj.revision
-            return proj.toScreen(root.vehicle.latitude, root.vehicle.longitude)
-        }
+        readonly property point position:
+            proj.toScreen(root.vehicle.latitude, root.vehicle.longitude, proj.revision)
         visible: root.vehicle.hasPosition
         x: position.x - width / 2
         y: position.y - height / 2

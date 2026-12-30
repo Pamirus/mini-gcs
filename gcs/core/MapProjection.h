@@ -36,7 +36,9 @@ public:
     void setViewportWidth(double width);
     void setViewportHeight(double height);
 
-    Q_INVOKABLE QPointF toScreen(double latitude, double longitude) const;
+    // Bindings pass the revision to be evaluated again when the view changes. A plain read of it in the
+    // binding is not enough: the value is unused, so the QML compiler removes the read.
+    Q_INVOKABLE QPointF toScreen(double latitude, double longitude, int revision = 0) const;
     Q_INVOKABLE GeoCoordinate toCoordinate(double x, double y) const;
     Q_INVOKABLE QVariantList projectPath(const QVariantList &lonLatPath) const;
 
