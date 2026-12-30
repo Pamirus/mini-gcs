@@ -98,12 +98,10 @@ void MissionModel::setCurrentIndex(int index)
     emit currentIndexChanged();
 }
 
-void MissionModel::setSynced(bool synced)
+void MissionModel::setOnVehicle(const QList<Waypoint> &waypoints)
 {
-    if (synced == m_synced)
-        return;
-    m_synced = synced;
-    emit syncedChanged();
+    m_onVehicle = waypoints;
+    updateSynced();
 }
 
 void MissionModel::setDefaultAltitude(double altitude)
@@ -221,6 +219,15 @@ void MissionModel::assign(const QList<Waypoint> &waypoints)
 
 void MissionModel::modified()
 {
-    setSynced(false);
+    updateSynced();
     emit pathChanged();
+}
+
+void MissionModel::updateSynced()
+{
+    const bool synced = m_onVehicle == m_waypoints;
+    if (synced == m_synced)
+        return;
+    m_synced = synced;
+    emit syncedChanged();
 }

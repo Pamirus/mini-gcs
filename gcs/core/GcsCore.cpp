@@ -8,6 +8,8 @@
 #include <QJSEngine>
 #include <QStandardPaths>
 
+#include <utility>
+
 GcsCore::GcsCore(const LinkConfig &config, QObject *parent)
     : QObject(parent)
     , m_link(new LinkManager(config, this))
@@ -53,7 +55,7 @@ GcsCore::GcsCore(const LinkConfig &config, QObject *parent)
 
     connect(m_transfer, &MissionTransfer::uploadFinished, this, [this](bool success, const QString &message) {
         if (success)
-            m_mission->setSynced(true);
+            m_mission->setOnVehicle(m_uploading);
         logEvent(message, success ? Info : Error, true);
     });
     connect(m_transfer, &MissionTransfer::downloadFinished, this, [this](bool success, const QString &message) {
@@ -63,7 +65,7 @@ GcsCore::GcsCore(const LinkConfig &config, QObject *parent)
             for (const proto::MissionItem &item : items)
                 waypoints.append({item.latitude, item.longitude, item.altitude});
             m_mission->replace(waypoints, tr("download mission"));
-            m_mission->setSynced(true);
+            m_mission->setOnVehicle(waypoints);
         }
         logEvent(message, success ? Info : Error, true);
     });
@@ -127,9 +129,9 @@ void GcsCore::uploadMission()
                     m_waypointsOutsideFence),
                  Warning, true);
 
+    m_uploading = m_mission->waypoints();
     QList<proto::MissionItem> items;
-    const QList<MissionModel::Waypoint> waypoints = m_mission->waypoints();
-    for (const MissionModel::Waypoint &wp : waypoints)
+    for (const MissionModel::Waypoint &wp : std::as_const(m_uploading))
         items.append({quint16(items.size()), wp.latitude, wp.longitude, float(wp.altitude)});
     m_transfer->upload(items);
 }

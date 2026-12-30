@@ -1,3 +1,4 @@
+#include "GcsCore.h"
 #include "LinkManager.h"
 #include "MissionTransfer.h"
 #include "SimLink.h"
@@ -5,6 +6,7 @@
 #include "VehicleState.h"
 
 #include <QSignalSpy>
+#include <QStandardPaths>
 #include <QTest>
 
 #include <memory>
@@ -14,42 +16,68 @@ class TestIntegration : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase();
     void cleanup();
     void telemetryReachesGcs();
     void commandsAreAcknowledged();
     void missionUploadSurvivesPacketLoss();
     void missionDownloadSurvivesPacketLoss();
     void linkLossIsDetected();
+    void editDuringUploadIsNotOnVehicle();
 
 private:
     void start(double packetLoss = 0.0);
+    void startCore();
+    void startSim(int gcsPort, double packetLoss);
     QList<proto::MissionItem> zigzag(int count) const;
 
     const geo::Coordinate m_home{39.9208, 32.8541};
     std::unique_ptr<LinkManager> m_link;
+    std::unique_ptr<GcsCore> m_core;
     std::unique_ptr<VehicleSim> m_vehicle;
     std::unique_ptr<SimLink> m_sim;
 };
 
-void TestIntegration::start(double packetLoss)
+static LinkConfig localLink()
 {
     LinkConfig config;
     config.bindAddress = QHostAddress(QHostAddress::LocalHost);
     config.port = 0;
     config.timeoutMs = 500;
-    m_link = std::make_unique<LinkManager>(config);
+    return config;
+}
+
+void TestIntegration::initTestCase()
+{
+    QStandardPaths::setTestModeEnabled(true);
+}
+
+void TestIntegration::start(double packetLoss)
+{
+    m_link = std::make_unique<LinkManager>(localLink());
     QTRY_VERIFY(m_link->localPort() != 0);
-
-    SimLink::Config simConfig;
-    simConfig.bindAddress = QHostAddress(QHostAddress::LocalHost);
-    simConfig.port = 0;
-    simConfig.gcsPort = quint16(m_link->localPort());
-    simConfig.packetLoss = packetLoss;
-    m_vehicle = std::make_unique<VehicleSim>(m_home);
-    m_sim = std::make_unique<SimLink>(m_vehicle.get(), simConfig);
-    QVERIFY(m_sim->start());
-
+    startSim(m_link->localPort(), packetLoss);
     QTRY_VERIFY(m_link->isConnected());
+}
+
+void TestIntegration::startCore()
+{
+    m_core = std::make_unique<GcsCore>(localLink());
+    QTRY_VERIFY(m_core->link()->localPort() != 0);
+    startSim(m_core->link()->localPort(), 0.0);
+    QTRY_VERIFY(m_core->link()->isConnected());
+}
+
+void TestIntegration::startSim(int gcsPort, double packetLoss)
+{
+    SimLink::Config config;
+    config.bindAddress = QHostAddress(QHostAddress::LocalHost);
+    config.port = 0;
+    config.gcsPort = quint16(gcsPort);
+    config.packetLoss = packetLoss;
+    m_vehicle = std::make_unique<VehicleSim>(m_home);
+    m_sim = std::make_unique<SimLink>(m_vehicle.get(), config);
+    QVERIFY(m_sim->start());
 }
 
 void TestIntegration::cleanup()
@@ -57,6 +85,7 @@ void TestIntegration::cleanup()
     m_sim.reset();
     m_vehicle.reset();
     m_link.reset();
+    m_core.reset();
 }
 
 void TestIntegration::telemetryReachesGcs()
@@ -150,6 +179,23 @@ void TestIntegration::linkLossIsDetected()
     m_sim.reset();
     QTRY_VERIFY(!m_link->isConnected());
     QCOMPARE(changes.count(), 1);
+}
+
+void TestIntegration::editDuringUploadIsNotOnVehicle()
+{
+    startCore();
+    MissionModel *mission = m_core->mission();
+    for (int i = 0; i < 6; ++i)
+        mission->append(m_home.lat + i * 0.001, m_home.lon);
+
+    m_core->uploadMission();
+    mission->setAltitude(0, 95);
+    QTRY_COMPARE(m_core->missionTransfer()->state(), MissionTransfer::State::Done);
+    QCOMPARE(m_vehicle->missionSize(), 6);
+    QVERIFY(!mission->isSynced());
+
+    mission->setAltitude(0, mission->defaultAltitude());
+    QVERIFY(mission->isSynced());
 }
 
 QTEST_GUILESS_MAIN(TestIntegration)

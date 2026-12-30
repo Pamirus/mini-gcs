@@ -6,6 +6,8 @@
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
+#include <optional>
+
 class EditHistory;
 
 class MissionModel : public QAbstractListModel
@@ -54,7 +56,7 @@ public:
     QList<Waypoint> waypoints() const { return m_waypoints; }
     void replace(const QList<Waypoint> &waypoints, const QString &editText);
     void setCurrentIndex(int index);
-    void setSynced(bool synced);
+    void setOnVehicle(const QList<Waypoint> &waypoints);
     void setDefaultAltitude(double altitude);
 
     Q_INVOKABLE void append(double latitude, double longitude);
@@ -80,9 +82,11 @@ private:
     void assignAt(int row, const Waypoint &waypoint);
     void assign(const QList<Waypoint> &waypoints);
     void modified();
+    void updateSynced();
 
     EditHistory *m_history;
     QList<Waypoint> m_waypoints;
+    std::optional<QList<Waypoint>> m_onVehicle;
     int m_currentIndex = -1;
     bool m_synced = false;
     double m_defaultAltitude = 50.0;

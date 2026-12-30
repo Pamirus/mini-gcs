@@ -14,7 +14,7 @@ class TestMissionModel : public QObject
 private slots:
     void editingKeepsModelConsistent();
     void distanceAndDurationFollowEdits();
-    void editsInvalidateSync();
+    void syncedMeansSameAsOnVehicle();
     void currentRoleFollowsVehicle();
     void polygonContains();
     void everyEditCanBeUndone();
@@ -72,16 +72,26 @@ void TestMissionModel::distanceAndDurationFollowEdits()
     QCOMPARE(model.path().size(), 2);
 }
 
-void TestMissionModel::editsInvalidateSync()
+void TestMissionModel::syncedMeansSameAsOnVehicle()
 {
     EditHistory history;
     MissionModel model(&history);
-    model.append(39.92, 32.85);
-    model.setSynced(true);
-    QVERIFY(model.isSynced());
-
-    model.setAltitude(0, 80);
+    QSignalSpy syncedSpy(&model, &MissionModel::syncedChanged);
     QVERIFY(!model.isSynced());
+
+    model.append(39.92, 32.85);
+    const QList<MissionModel::Waypoint> uploaded = model.waypoints();
+    model.setAltitude(0, 80);
+    model.setOnVehicle(uploaded);
+    QVERIFY(!model.isSynced());
+
+    history.undo();
+    QVERIFY(model.isSynced());
+    history.redo();
+    QVERIFY(!model.isSynced());
+    model.setAltitude(0, uploaded.first().altitude);
+    QVERIFY(model.isSynced());
+    QCOMPARE(syncedSpy.count(), 3);
 }
 
 void TestMissionModel::currentRoleFollowsVehicle()

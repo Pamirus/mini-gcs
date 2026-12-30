@@ -90,6 +90,7 @@ private:
     MissionTransfer *m_transfer;
     TelemetryReplayer *m_replay;
 
+    QList<MissionModel::Waypoint> m_uploading;
     int m_waypointsOutsideFence = 0;
     bool m_vehicleOutsideFence = false;
     QVariantList m_events;
