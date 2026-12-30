@@ -7,6 +7,7 @@ qt_add_qml_module(gcs_core
     VERSION 1.0
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/MiniGcs
     SOURCES
+        core/EditHistory.h core/EditHistory.cpp
         core/GcsCore.h core/GcsCore.cpp
         core/GeoCoordinate.h
         core/LinkManager.h core/LinkManager.cpp
