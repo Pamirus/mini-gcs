@@ -22,13 +22,12 @@ ColumnLayout {
             color: Theme.textMuted
             font.pixelSize: 11
         }
-        SpinBox {
+        NumberBox {
             id: takeoffAltitude
             from: 5
             to: 120
             stepSize: 5
             value: 30
-            editable: true
             implicitWidth: 120
             implicitHeight: 36
             font.pixelSize: 12

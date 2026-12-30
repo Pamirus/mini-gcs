@@ -41,9 +41,8 @@ Item {
             font.pixelSize: 12
             Layout.fillWidth: true
         }
-        SpinBox {
+        NumberBox {
             id: spin
-            editable: true
             implicitWidth: 130
             implicitHeight: 36
             font.pixelSize: 12
@@ -156,12 +155,11 @@ Item {
                         font.pixelSize: 10
                         font.family: Theme.monoFont
                     }
-                    SpinBox {
+                    NumberBox {
                         from: 5
                         to: 300
                         stepSize: 5
                         value: Math.round(row.altitude)
-                        editable: true
                         implicitWidth: 112
                         implicitHeight: 34
                         font.pixelSize: 11

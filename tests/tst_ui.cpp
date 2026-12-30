@@ -11,6 +11,7 @@
 #include <QTest>
 #include <QtQml/QQmlExtensionPlugin>
 
+#include <functional>
 #include <memory>
 
 Q_IMPORT_QML_PLUGIN(MiniGcsPlugin)
@@ -29,11 +30,16 @@ private slots:
     void clickDoesNotMoveAWaypoint();
     void undoButtonsAndKeys();
     void deleteOnTheMapCanBeUndone();
+    void heldAltitudeButtonIsOneStep();
+    void undoKeysInTheAltitudeField();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
     QPoint onMap(const MissionModel::Waypoint &waypoint) const { return onMap(waypoint.latitude, waypoint.longitude); }
+    QQuickItem *altitudeBox() const;
     QPoint centerOf(const QQuickItem *item) const;
+    QPoint plusOf(const QQuickItem *box) const { return centerOf(box) + QPoint(int(box->width() * 0.43), 0); }
+    void type(const QString &text);
     void drag(QPoint from, QPoint by);
     void press(QKeySequence::StandardKey key) { QTest::keySequence(m_window, QKeySequence(key)); }
 
@@ -43,6 +49,18 @@ private:
     MapProjection *m_projection = nullptr;
     QQuickItem *m_map = nullptr;
 };
+
+static QQuickItem *findItem(const QQuickItem *parent, const std::function<bool(const QQuickItem *)> &matches)
+{
+    const QList<QQuickItem *> children = parent->childItems();
+    for (QQuickItem *child : children) {
+        if (matches(child))
+            return child;
+        if (QQuickItem *found = findItem(child, matches))
+            return found;
+    }
+    return nullptr;
+}
 
 void TestUi::initTestCase()
 {
@@ -80,6 +98,14 @@ QPoint TestUi::onMap(double latitude, double longitude) const
     return m_map->mapToScene(m_projection->toScreen(latitude, longitude)).toPoint();
 }
 
+QQuickItem *TestUi::altitudeBox() const
+{
+    const QQuickItem *list = findItem(m_window->contentItem(), [this](const QQuickItem *item) {
+        return item->inherits("QQuickListView") && item->property("model").value<MissionModel *>() == m_core->mission();
+    });
+    return findItem(list, [](const QQuickItem *item) { return item->inherits("QQuickSpinBox"); });
+}
+
 QPoint TestUi::centerOf(const QQuickItem *item) const
 {
     return item->mapToScene({item->width() / 2, item->height() / 2}).toPoint();
@@ -91,6 +117,13 @@ void TestUi::drag(QPoint from, QPoint by)
     for (int i = 1; i <= 10; ++i)
         QTest::mouseMove(m_window, from + by * i / 10);
     QTest::mouseRelease(m_window, Qt::LeftButton, {}, from + by);
+}
+
+void TestUi::type(const QString &text)
+{
+    press(QKeySequence::SelectAll);
+    for (const QChar character : text)
+        QTest::keyClick(m_window, character.toLatin1());
 }
 
 void TestUi::markersFollowTheMap()
@@ -177,6 +210,55 @@ void TestUi::deleteOnTheMapCanBeUndone()
     QTRY_COMPARE(mission->count(), 1);
     press(QKeySequence::Undo);
     QVERIFY(mission->waypoints() == before);
+}
+
+void TestUi::heldAltitudeButtonIsOneStep()
+{
+    MissionModel *mission = m_core->mission();
+    mission->append(39.9215, 32.8535);
+    QTRY_VERIFY(altitudeBox());
+    const QQuickItem *box = altitudeBox();
+
+    QTest::mousePress(m_window, Qt::LeftButton, {}, plusOf(box));
+    QTRY_VERIFY(mission->waypoints().first().altitude >= 70);
+    QTest::mouseRelease(m_window, Qt::LeftButton, {}, plusOf(box));
+    QCOMPARE(m_core->history()->count(), 2);
+
+    m_core->history()->undo();
+    QCOMPARE(mission->waypoints().first().altitude, 50.0);
+    QCOMPARE(box->property("value").toInt(), 50);
+}
+
+void TestUi::undoKeysInTheAltitudeField()
+{
+    MissionModel *mission = m_core->mission();
+    mission->append(39.9215, 32.8535);
+    QTRY_VERIFY(altitudeBox());
+    const QQuickItem *box = altitudeBox();
+    const auto *field = box->property("contentItem").value<QQuickItem *>();
+    const auto altitude = [mission] { return mission->waypoints().first().altitude; };
+
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, centerOf(box));
+    QTRY_VERIFY(field->hasActiveFocus());
+
+    // While a number is being typed the keys undo the typing.
+    type(QStringLiteral("12"));
+    press(QKeySequence::Undo);
+    QCOMPARE(mission->count(), 1);
+    QVERIFY(field->property("text").toString() != QStringLiteral("12"));
+
+    // Once it is set they undo the mission, although the field still has the focus.
+    type(QStringLiteral("80"));
+    QTest::keyClick(m_window, Qt::Key_Return);
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, plusOf(box));
+    QCOMPARE(altitude(), 85.0);
+    press(QKeySequence::Undo);
+    QCOMPARE(altitude(), 80.0);
+    press(QKeySequence::Undo);
+    QCOMPARE(altitude(), 50.0);
+    QCOMPARE(field->property("text").toString(), QStringLiteral("50"));
+    press(QKeySequence::Redo);
+    QCOMPARE(altitude(), 80.0);
 }
 
 QTEST_MAIN(TestUi)
