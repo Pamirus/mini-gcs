@@ -8,6 +8,7 @@ import MiniGcs
 ListView {
     id: root
 
+    required property WaypointSelection selection
     readonly property real rowHeight: 44
 
     // The row in the hand and the place it would take now. The mission changes only when the row is dropped.
@@ -25,6 +26,7 @@ ListView {
     property bool sliding: false
 
     function pickUp(row, y) {
+        selection.pick(row.index)
         // A row that is partly hidden comes into sight, so that it doesn't push yet.
         grabY = y - Math.max(0, Math.min(row.y - contentY, height - rowHeight))
         pointerY = y
@@ -75,6 +77,7 @@ ListView {
         required property bool current
 
         readonly property bool held: root.held === row
+        readonly property bool selected: root.selection.contains(index)
         // The rows between the old and the new place of the held one move over by one.
         readonly property int shift: root.heldIndex < 0 || held ? 0
                                      : index > root.heldIndex && index <= root.place ? -1
@@ -96,8 +99,15 @@ ListView {
             width: row.width
             height: row.height
             radius: 4
-            color: row.held ? Theme.border : row.current ? Qt.rgba(0.4, 0.73, 0.42, 0.15) : Theme.card
-            border.color: row.held ? Theme.accent : row.current ? Theme.ok : "transparent"
+            color: row.held ? Theme.border
+                   : row.current ? Qt.rgba(0.4, 0.73, 0.42, 0.15)
+                   : row.selected ? Qt.rgba(0.31, 0.76, 0.97, 0.18) : Theme.card
+            border.color: row.held || row.selected ? Theme.accent : row.current ? Theme.ok : "transparent"
+
+            TapHandler {
+                longPressThreshold: 0
+                onTapped: root.selection.pick(row.index)
+            }
 
             RowLayout {
                 anchors.fill: parent
@@ -147,6 +157,7 @@ ListView {
                     implicitHeight: 34
                     font.pixelSize: 11
                     onValueModified: Gcs.mission.setAltitude(row.index, value)
+                    onTapped: root.selection.pick(row.index)
                 }
                 ToolButton {
                     text: "✕"

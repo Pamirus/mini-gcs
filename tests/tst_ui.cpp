@@ -40,6 +40,7 @@ private slots:
     void saveAndOpenAFile();
     void openedMissionIsVisible();
     void dropAFile();
+    void clickInTheListSelectsAWaypoint();
     void dragARowInTheList();
     void listScrollsUnderTheHeldRow();
 
@@ -92,6 +93,8 @@ void TestUi::initTestCase()
 void TestUi::init()
 {
     cleanup();
+    // An error in QML is only a warning.
+    QTest::failOnWarning(QRegularExpression(QStringLiteral("\\.qml:")));
 
     LinkConfig config;
     config.bindAddress = QHostAddress(QHostAddress::LocalHost);
@@ -436,6 +439,45 @@ void TestUi::dropAFile()
     QVERIFY(!drop(QUrl(QStringLiteral("https://example.com/field.mission"))));
     QVERIFY(drop(QUrl::fromLocalFile(path)));
     QCOMPARE(m_core->mission()->count(), 1);
+}
+
+void TestUi::clickInTheListSelectsAWaypoint()
+{
+    MissionModel *mission = m_core->mission();
+    for (const double latitude : {39.9215, 39.9220, 39.9225, 39.9230})
+        mission->append(latitude, 32.8535);
+    QTRY_VERIFY(rowInTheList(3));
+    const auto click = [this](int index, qreal x) {
+        const QQuickItem *row = rowInTheList(index);
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, row->mapToScene({x, row->height() / 2}).toPoint());
+    };
+    const qreal handle = 12;
+    const qreal coordinates = 110;
+    const qreal deleteButton = rowInTheList(0)->width() - 20;
+    const qreal plusButton = deleteButton - 40;
+    const qreal altitude = plusButton - 40;
+
+    click(2, coordinates);
+    QCOMPARE(selectedIn(missionList()), 2);
+    QCOMPARE(selectedIn(m_map), 2);
+    click(3, handle);
+    QCOMPARE(selectedIn(m_map), 3);
+    click(1, plusButton);
+    QCOMPARE(mission->waypoints().at(1).altitude, 55.0);
+    QCOMPARE(selectedIn(m_map), 1);
+
+    // A number that is still being typed is set when another field gets the focus. The click decides, not the change.
+    click(2, altitude);
+    QCOMPARE(selectedIn(m_map), 2);
+    type(QStringLiteral("80"));
+    click(1, altitude);
+    QCOMPARE(mission->waypoints().at(2).altitude, 80.0);
+    QCOMPARE(selectedIn(m_map), 1);
+
+    // To delete another waypoint is not to select it.
+    click(3, deleteButton);
+    QCOMPARE(mission->count(), 3);
+    QCOMPARE(selectedIn(m_map), 1);
 }
 
 void TestUi::dragARowInTheList()

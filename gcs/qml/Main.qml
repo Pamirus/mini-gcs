@@ -63,7 +63,7 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     currentIndex: tabs.currentIndex
 
-                    MissionPanel {}
+                    MissionPanel { selection: waypointSelection }
                     ReplayPanel {}
                     EventLog {}
                 }

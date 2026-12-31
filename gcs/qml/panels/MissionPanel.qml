@@ -10,6 +10,7 @@ import MiniGcs
 Item {
     id: root
 
+    required property WaypointSelection selection
     readonly property var mission: Gcs.mission
     readonly property var transfer: Gcs.missionTransfer
 
@@ -152,6 +153,7 @@ Item {
         }
 
         WaypointList {
+            selection: root.selection
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumHeight: 120
