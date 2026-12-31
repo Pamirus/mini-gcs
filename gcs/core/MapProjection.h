@@ -7,6 +7,19 @@
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
+// A point on a leg of a path. The index is that of the leg's end, or -1 if there is no leg.
+struct LegPoint
+{
+    Q_GADGET
+    QML_VALUE_TYPE(legPoint)
+    Q_PROPERTY(int index MEMBER index)
+    Q_PROPERTY(QPointF position MEMBER position)
+
+public:
+    int index = -1;
+    QPointF position;
+};
+
 class MapProjection : public QObject
 {
     Q_OBJECT
@@ -41,6 +54,9 @@ public:
     Q_INVOKABLE QPointF toScreen(double latitude, double longitude, int revision = 0) const;
     Q_INVOKABLE GeoCoordinate toCoordinate(double x, double y) const;
     Q_INVOKABLE QVariantList projectPath(const QVariantList &lonLatPath) const;
+    // The closest point of the path, if it is not farther away than the tolerance in pixels.
+    Q_INVOKABLE LegPoint legAt(const QVariantList &lonLatPath, double x, double y, double tolerance,
+                               int revision = 0) const;
 
     Q_INVOKABLE void panBy(double dx, double dy);
     Q_INVOKABLE void zoomAround(double x, double y, double delta);

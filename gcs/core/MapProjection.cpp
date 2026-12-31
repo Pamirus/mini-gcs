@@ -2,6 +2,7 @@
 
 #include "geo/GeoUtils.h"
 
+#include <QLineF>
 #include <QPolygonF>
 #include <QtMath>
 
@@ -90,6 +91,26 @@ QVariantList MapProjection::projectPath(const QVariantList &lonLatPath) const
         result.append(toScreen(p.y(), p.x()));
     }
     return result;
+}
+
+LegPoint MapProjection::legAt(const QVariantList &lonLatPath, double x, double y, double tolerance, int) const
+{
+    const QPointF cursor(x, y);
+    const QVariantList points = projectPath(lonLatPath);
+    LegPoint closest;
+    for (qsizetype i = 1; i < points.size(); ++i) {
+        const QPointF start = points.at(i - 1).toPointF();
+        const QPointF leg = points.at(i).toPointF() - start;
+        const double length = QPointF::dotProduct(leg, leg);
+        const double part = length > 0 ? QPointF::dotProduct(cursor - start, leg) / length : 0;
+        const QPointF position = start + leg * std::clamp(part, 0.0, 1.0);
+        const double distance = QLineF(cursor, position).length();
+        if (distance <= tolerance) {
+            tolerance = distance;
+            closest = {int(i), position};
+        }
+    }
+    return closest;
 }
 
 void MapProjection::panBy(double dx, double dy)
