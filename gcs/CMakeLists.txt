@@ -13,6 +13,7 @@ qt_add_qml_module(gcs_core
         core/LinkManager.h core/LinkManager.cpp
         core/LinkWorker.h core/LinkWorker.cpp
         core/MapProjection.h core/MapProjection.cpp
+        core/MissionFile.h core/MissionFile.cpp
         core/MissionModel.h core/MissionModel.cpp
         core/MissionPlanner.h core/MissionPlanner.cpp
         core/MissionTransfer.h core/MissionTransfer.cpp
