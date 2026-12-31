@@ -30,6 +30,7 @@ private slots:
 
     void markersFollowTheMap();
     void dragIsOneStep();
+    void clickOnALegAddsAWaypointThere();
     void clickDoesNotMoveAWaypoint();
     void undoButtonsAndKeys();
     void deleteOnTheMapCanBeUndone();
@@ -192,6 +193,38 @@ void TestUi::dragIsOneStep()
     QVERIFY(mission->waypoints().first() == before);
     m_core->history()->redo();
     QVERIFY(mission->waypoints().first() == after);
+}
+
+void TestUi::clickOnALegAddsAWaypointThere()
+{
+    MissionModel *mission = m_core->mission();
+    mission->append(39.9225, 32.8520);
+    mission->append(39.9225, 32.8560);
+    const QList<MissionModel::Waypoint> before = mission->waypoints();
+    const QPoint middle = (onMap(before.first()) + onMap(before.last())) / 2;
+
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, middle);
+    QCOMPARE(mission->count(), 2);
+
+    // The route takes clicks only where no marker is on top of it.
+    m_map->setProperty("tool", QStringLiteral("waypoint"));
+    const auto leg = [this] { return m_map->property("routePoint").value<LegPoint>().index; };
+    QTest::mouseMove(m_window, onMap(before.first()) + QPoint(15, 0));
+    QTest::qWait(50);
+    QCOMPARE(leg(), -1);
+    QTest::mouseMove(m_window, middle);
+    QTRY_COMPARE(leg(), 1);
+
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, middle + QPoint(0, 5));
+    QCOMPARE(mission->count(), 3);
+    QCOMPARE(onMap(mission->waypoints().at(1)), middle);
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, middle + QPoint(0, 60));
+    QCOMPARE(mission->count(), 4);
+    QCOMPARE(onMap(mission->waypoints().last()), middle + QPoint(0, 60));
+
+    press(QKeySequence::Undo);
+    press(QKeySequence::Undo);
+    QVERIFY(mission->waypoints() == before);
 }
 
 void TestUi::clickDoesNotMoveAWaypoint()

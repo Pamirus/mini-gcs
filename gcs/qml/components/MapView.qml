@@ -11,7 +11,8 @@ Item {
     property string tool: "pan"
     property bool followVehicle: false
     property bool centeredOnce: false
-    property var cursorCoordinate: null
+    readonly property var cursorCoordinate:
+        cursor.hovered ? proj.toCoordinate(cursor.point.position.x, cursor.point.position.y) : null
 
     readonly property var vehicle: Gcs.vehicle
     readonly property var origin: vehicle.hasHome ? ({lat: vehicle.homeLatitude, lon: vehicle.homeLongitude})
@@ -58,10 +59,27 @@ Item {
         return steps[steps.length - 1]
     }
 
+    readonly property real legTolerance: 8
+    // With the waypoint tool, the point of the route under the cursor. A click adds a waypoint there.
+    readonly property legPoint routePoint:
+        proj.legAt(tool === "waypoint" && mapMouse.containsMouse ? Gcs.mission.path : [],
+                   mapMouse.mouseX, mapMouse.mouseY, legTolerance, proj.revision)
+
+    function addWaypoint(x, y) {
+        const leg = proj.legAt(Gcs.mission.path, x, y, legTolerance)
+        if (leg.index < 0) {
+            const c = proj.toCoordinate(x, y)
+            Gcs.mission.append(c.latitude, c.longitude)
+        } else {
+            const c = proj.toCoordinate(leg.position.x, leg.position.y)
+            Gcs.mission.insert(leg.index, c.latitude, c.longitude)
+        }
+    }
+
     function handleClick(x, y) {
         const c = proj.toCoordinate(x, y)
         if (tool === "waypoint")
-            Gcs.mission.append(c.latitude, c.longitude)
+            addWaypoint(x, y)
         else if (tool === "survey")
             Gcs.surveyArea.append(c.latitude, c.longitude)
         else if (tool === "fence")
@@ -260,6 +278,10 @@ Item {
         function onLoadedChanged() { root.centeredOnce = false }
     }
 
+    HoverHandler {
+        id: cursor
+    }
+
     MouseArea {
         id: mapMouse
         anchors.fill: parent
@@ -276,7 +298,6 @@ Item {
             dragging = false
         }
         onPositionChanged: (mouse) => {
-            root.cursorCoordinate = proj.toCoordinate(mouse.x, mouse.y)
             if (!pressed)
                 return
             if (!dragging && Math.hypot(mouse.x - pressPosition.x, mouse.y - pressPosition.y) < 5)
@@ -290,7 +311,6 @@ Item {
             if (!dragging)
                 root.handleClick(mouse.x, mouse.y)
         }
-        onExited: root.cursorCoordinate = null
         onWheel: (wheel) => proj.zoomAround(wheel.x, wheel.y, wheel.angleDelta.y / 600)
     }
 
@@ -306,6 +326,7 @@ Item {
         anchors.margins: -6
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.SizeAllCursor
+        hoverEnabled: true
         preventStealing: true
 
         onPressed: (mouse) => {
@@ -328,6 +349,25 @@ Item {
         }
         onReleased: Gcs.history.endGesture()
         onCanceled: Gcs.history.endGesture()
+    }
+
+    Rectangle {
+        visible: root.routePoint.index > 0
+        x: root.routePoint.position.x - width / 2
+        y: root.routePoint.position.y - height / 2
+        width: 18
+        height: 18
+        radius: 9
+        color: Theme.background
+        border.color: Theme.mission
+        border.width: 2
+        Text {
+            anchors.centerIn: parent
+            text: "+"
+            color: Theme.mission
+            font.pixelSize: 13
+            font.bold: true
+        }
     }
 
     component VertexMarker: Rectangle {
@@ -689,7 +729,11 @@ Item {
             font.pixelSize: 11
             text: {
                 switch (root.tool) {
-                case "waypoint": return qsTr("Click: add waypoint, right click: delete")
+                case "waypoint":
+                    return root.routePoint.index > 0
+                        ? qsTr("Click: add waypoint between %1 and %2")
+                              .arg(root.routePoint.index).arg(root.routePoint.index + 1)
+                        : qsTr("Click: add waypoint, right click: delete")
                 case "survey": return qsTr("Click: add survey corner")
                 case "fence": return qsTr("Click: add fence corner, right click: delete")
                 default: return qsTr("Drag: pan, wheel: zoom")

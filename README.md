@@ -10,6 +10,7 @@ using a simple binary protocol.
 - Attitude indicator, battery/link status, basic telemetry
 - Mission editing on a fake map (no QtLocation, just a grid and some drawn terrain)
 - Waypoints can be put in another order by dragging them in the list
+- A click on the route adds a waypoint between two others
 - Survey (lawnmower) pattern generation and geofence check
 - Undo and redo for everything drawn on the map
 - Missions can be saved to a file and opened again, also by dropping the file on the window
