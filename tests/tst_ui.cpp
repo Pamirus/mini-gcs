@@ -39,6 +39,7 @@ private slots:
     void openedMissionIsVisible();
     void dropAFile();
     void dragARowInTheList();
+    void listScrollsUnderTheHeldRow();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
@@ -391,6 +392,32 @@ void TestUi::dragARowInTheList()
     QTRY_COMPARE(handleOf(card), third);
     QTest::mouseClick(m_window, Qt::LeftButton, {}, third);
     QVERIFY(mission->waypoints() == before);
+}
+
+void TestUi::listScrollsUnderTheHeldRow()
+{
+    MissionModel *mission = m_core->mission();
+    for (int i = 0; i < 40; ++i)
+        mission->append(39.92 + i * 0.0001, 32.8535);
+    const QList<MissionModel::Waypoint> before = mission->waypoints();
+    QQuickItem *list = missionList();
+    list->setProperty("contentY", 48);
+    QTRY_VERIFY(rowInTheList(1));
+
+    const QPoint start = handleOf(rowInTheList(1));
+    const QPoint below = start + QPoint(0, int(list->height()) + 200);
+    QTest::mousePress(m_window, Qt::LeftButton, {}, start);
+    QTest::mouseMove(m_window, below);
+    QTRY_VERIFY(list->property("atYEnd").toBool());
+
+    // The rows that can be seen stay where they are when the row is dropped.
+    const QQuickItem *card = rowInTheList(39)->childItems().constFirst();
+    QTRY_COMPARE(handleOf(card), handleOf(rowInTheList(38)));
+    const QPoint place = handleOf(card);
+    QTest::mouseRelease(m_window, Qt::LeftButton, {}, below);
+    QCOMPARE(mission->waypoints().last(), before.at(1));
+    QTest::qWait(50);
+    QCOMPARE(handleOf(card), place);
 }
 
 QTEST_MAIN(TestUi)

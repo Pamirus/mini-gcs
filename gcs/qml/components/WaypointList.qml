@@ -19,12 +19,14 @@ ListView {
     property real grabY
     property real pointerY
     readonly property real heldY: Math.max(0, Math.min(pointerY - grabY, Math.min(height, contentHeight) - rowHeight))
+    readonly property real push: held ? pointerY - grabY - heldY : 0
 
     // The others slide out of the way. When the row is dropped they are in their new places already.
     property bool sliding: false
 
     function pickUp(row, y) {
-        grabY = y - (row.y - contentY)
+        // A row that is partly hidden comes into sight, so that it doesn't push yet.
+        grabY = y - Math.max(0, Math.min(row.y - contentY, height - rowHeight))
         pointerY = y
         held = row
         sliding = true
@@ -38,8 +40,12 @@ ListView {
     function drop() {
         const from = heldIndex
         const to = place
+        const origin = originY
         putBack()
         Gcs.mission.move(from, to)
+        // The view can renumber its positions after a move. Follow it, so that the rows don't jump.
+        forceLayout()
+        contentY += originY - origin
     }
 
     clip: true
@@ -47,6 +53,17 @@ ListView {
     model: Gcs.mission
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar {}
+
+    // A row that is pushed against the top or the bottom scrolls the list, faster when the pointer is farther away.
+    // One row per frame is the limit: after a jump the view would build new rows and lose the one in the hand.
+    FrameAnimation {
+        running: root.push !== 0
+        onTriggered: {
+            const step = Math.max(-root.rowHeight, Math.min(root.push * 8 * frameTime, root.rowHeight))
+            const last = root.originY + Math.max(0, root.contentHeight - root.height)
+            root.contentY = Math.max(root.originY, Math.min(root.contentY + step, last))
+        }
+    }
 
     component WaypointRow: Item {
         id: row
@@ -66,6 +83,7 @@ ListView {
 
         width: root.width - 8
         height: root.rowHeight
+        ListView.delayRemove: held
 
         Behavior on offset {
             enabled: root.sliding
