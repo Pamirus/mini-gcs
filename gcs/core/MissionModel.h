@@ -3,6 +3,7 @@
 #include "geo/GeoUtils.h"
 
 #include <QAbstractListModel>
+#include <QPersistentModelIndex>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
@@ -53,7 +54,7 @@ public:
     double totalDistance() const;
     double estimatedDuration() const { return totalDistance() / kCruiseSpeed; }
     QVariantList path() const;
-    int currentIndex() const { return m_currentIndex; }
+    int currentIndex() const { return m_current.row(); }
     bool isSynced() const { return m_synced; }
     double defaultAltitude() const { return m_defaultAltitude; }
     double minAltitude() const { return kMinAltitude; }
@@ -93,7 +94,7 @@ private:
     EditHistory *m_history;
     QList<Waypoint> m_waypoints;
     std::optional<QList<Waypoint>> m_onVehicle;
-    int m_currentIndex = -1;
+    QPersistentModelIndex m_current;
     bool m_synced = false;
     double m_defaultAltitude = 50.0;
 };

@@ -16,6 +16,7 @@ private slots:
     void distanceAndDurationFollowEdits();
     void syncedMeansSameAsOnVehicle();
     void currentRoleFollowsVehicle();
+    void currentIndexFollowsItsWaypoint();
     void polygonContains();
     void everyEditCanBeUndone();
 };
@@ -108,6 +109,31 @@ void TestMissionModel::currentRoleFollowsVehicle()
 
     model.setCurrentIndex(0);
     QCOMPARE(dataSpy.count(), 3);
+}
+
+void TestMissionModel::currentIndexFollowsItsWaypoint()
+{
+    EditHistory history;
+    MissionModel model(&history);
+    for (const double latitude : {39.92, 39.93, 39.94, 39.95})
+        model.append(latitude, 32.85);
+    model.setCurrentIndex(1);
+
+    model.move(1, 3);
+    QCOMPARE(model.currentIndex(), 3);
+    model.move(0, 3);
+    QCOMPARE(model.currentIndex(), 2);
+    model.remove(0);
+    QCOMPARE(model.currentIndex(), 1);
+    history.undo();
+    QCOMPARE(model.currentIndex(), 2);
+    QCOMPARE(model.waypoints().at(2).latitude, 39.93);
+
+    model.remove(2);
+    QCOMPARE(model.currentIndex(), -1);
+    model.setCurrentIndex(0);
+    model.clear();
+    QCOMPARE(model.currentIndex(), -1);
 }
 
 void TestMissionModel::polygonContains()

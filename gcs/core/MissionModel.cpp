@@ -26,7 +26,7 @@ QVariant MissionModel::data(const QModelIndex &index, int role) const
     case LatitudeRole: return wp.latitude;
     case LongitudeRole: return wp.longitude;
     case AltitudeRole: return wp.altitude;
-    case CurrentRole: return index.row() == m_currentIndex;
+    case CurrentRole: return index == m_current;
     default: return {};
     }
 }
@@ -87,13 +87,14 @@ void MissionModel::replace(const QList<Waypoint> &waypoints, const QString &edit
 
 void MissionModel::setCurrentIndex(int index)
 {
-    if (index == m_currentIndex)
+    if (index == currentIndex())
         return;
-    const int previous = m_currentIndex;
-    m_currentIndex = index;
-    for (const int row : {previous, index}) {
-        if (row >= 0 && row < m_waypoints.size())
-            emit dataChanged(this->index(row), this->index(row), {CurrentRole});
+    const QModelIndex previous = m_current;
+    const QModelIndex current = this->index(index);
+    m_current = current;
+    for (const QModelIndex &row : {previous, current}) {
+        if (row.isValid())
+            emit dataChanged(row, row, {CurrentRole});
     }
     emit currentIndexChanged();
 }
@@ -180,6 +181,7 @@ void MissionModel::insertAt(int row, const Waypoint &waypoint)
     m_waypoints.insert(row, waypoint);
     endInsertRows();
     emit countChanged();
+    emit currentIndexChanged();
     modified();
 }
 
@@ -189,6 +191,7 @@ void MissionModel::removeAt(int row)
     m_waypoints.removeAt(row);
     endRemoveRows();
     emit countChanged();
+    emit currentIndexChanged();
     modified();
 }
 
@@ -197,6 +200,7 @@ void MissionModel::moveTo(int from, int to)
     beginMoveRows({}, from, from, {}, to > from ? to + 1 : to);
     m_waypoints.move(from, to);
     endMoveRows();
+    emit currentIndexChanged();
     modified();
 }
 
@@ -211,7 +215,6 @@ void MissionModel::assign(const QList<Waypoint> &waypoints)
 {
     beginResetModel();
     m_waypoints = waypoints;
-    m_currentIndex = -1;
     endResetModel();
     emit countChanged();
     emit currentIndexChanged();
