@@ -22,6 +22,8 @@ class MissionModel : public QAbstractListModel
     Q_PROPERTY(int currentIndex READ currentIndex NOTIFY currentIndexChanged)
     Q_PROPERTY(bool synced READ isSynced NOTIFY syncedChanged)
     Q_PROPERTY(double defaultAltitude READ defaultAltitude WRITE setDefaultAltitude NOTIFY defaultAltitudeChanged)
+    Q_PROPERTY(double minAltitude READ minAltitude CONSTANT)
+    Q_PROPERTY(double maxAltitude READ maxAltitude CONSTANT)
 
 public:
     enum Roles { LatitudeRole = Qt::UserRole + 1, LongitudeRole, AltitudeRole, CurrentRole };
@@ -36,6 +38,8 @@ public:
     };
 
     static constexpr double kCruiseSpeed = 15.0;
+    static constexpr double kMinAltitude = 5.0;
+    static constexpr double kMaxAltitude = 300.0;
 
     explicit MissionModel(EditHistory *history, QObject *parent = nullptr);
 
@@ -52,6 +56,8 @@ public:
     int currentIndex() const { return m_currentIndex; }
     bool isSynced() const { return m_synced; }
     double defaultAltitude() const { return m_defaultAltitude; }
+    double minAltitude() const { return kMinAltitude; }
+    double maxAltitude() const { return kMaxAltitude; }
 
     QList<Waypoint> waypoints() const { return m_waypoints; }
     void replace(const QList<Waypoint> &waypoints, const QString &editText);

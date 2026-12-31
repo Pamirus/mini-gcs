@@ -156,8 +156,8 @@ Item {
                         font.family: Theme.monoFont
                     }
                     NumberBox {
-                        from: 5
-                        to: 300
+                        from: root.mission.minAltitude
+                        to: root.mission.maxAltitude
                         stepSize: 5
                         value: Math.round(row.altitude)
                         implicitWidth: 112
@@ -205,8 +205,8 @@ Item {
         LabeledSpin {
             label: qsTr("Default altitude")
             unit: "m"
-            from: 5
-            to: 300
+            from: root.mission.minAltitude
+            to: root.mission.maxAltitude
             stepSize: 5
             value: root.mission.defaultAltitude
             onValueChanged: root.mission.defaultAltitude = value
