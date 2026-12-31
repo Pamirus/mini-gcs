@@ -1,5 +1,6 @@
 #include "GcsCore.h"
 
+#include "MissionFile.h"
 #include "MissionPlanner.h"
 
 #include <QDateTime>
@@ -134,6 +135,43 @@ bool GcsCore::generateSurvey(double spacing, double angle)
                  .arg(planner::pathLength(path) / 1000.0, 0, 'f', 2),
              Info, true);
     return true;
+}
+
+bool GcsCore::saveMission(const QUrl &file)
+{
+    QString error;
+    if (!MissionFile::save(file.toLocalFile(), plan(), &error)) {
+        logEvent(tr("Cannot save %1: %2").arg(file.fileName(), error), Error, true);
+        return false;
+    }
+    logEvent(tr("Saved %1").arg(file.fileName()), Info, true);
+    return true;
+}
+
+bool GcsCore::openMission(const QUrl &file)
+{
+    QString error;
+    const std::optional<MissionPlan> opened = MissionFile::load(file.toLocalFile(), &error);
+    if (!opened) {
+        logEvent(tr("Cannot open %1: %2").arg(file.fileName(), error), Error, true);
+        return false;
+    }
+
+    if (*opened != plan()) {
+        const QString editText = tr("open %1").arg(file.fileName());
+        m_history->beginMacro(editText);
+        m_mission->replace(opened->waypoints, editText);
+        m_surveyArea->replace(opened->surveyArea, editText);
+        m_geofence->replace(opened->geofence, editText);
+        m_history->endMacro();
+    }
+    logEvent(tr("Opened %1").arg(file.fileName()), Info, true);
+    return true;
+}
+
+MissionPlan GcsCore::plan() const
+{
+    return {m_mission->waypoints(), m_surveyArea->coordinates(), m_geofence->coordinates()};
 }
 
 void GcsCore::uploadMission()

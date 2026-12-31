@@ -10,9 +10,11 @@
 
 #include <QObject>
 #include <QStringList>
+#include <QUrl>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
+struct MissionPlan;
 class QQmlEngine;
 class QJSEngine;
 
@@ -61,6 +63,8 @@ public:
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
     Q_INVOKABLE bool generateSurvey(double spacing, double angle);
+    Q_INVOKABLE bool saveMission(const QUrl &file);
+    Q_INVOKABLE bool openMission(const QUrl &file);
     Q_INVOKABLE void uploadMission();
     Q_INVOKABLE void downloadMission();
     Q_INVOKABLE void toggleRecording();
@@ -77,6 +81,7 @@ signals:
     void notification(const QString &message, int severity);
 
 private:
+    MissionPlan plan() const;
     void onLivePacket(const proto::Packet &packet);
     void onReplayPacket(const proto::Packet &packet);
     void onVehicleStatusChanged();

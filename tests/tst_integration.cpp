@@ -7,6 +7,7 @@
 
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include <memory>
@@ -25,6 +26,8 @@ private slots:
     void linkLossIsDetected();
     void editDuringUploadIsNotOnVehicle();
     void downloadCanBeUndone();
+    void openedMissionIsOneStep();
+    void brokenFileChangesNothing();
 
 private:
     void start(double packetLoss = 0.0);
@@ -217,6 +220,51 @@ void TestIntegration::downloadCanBeUndone()
     m_core->redo();
     QCOMPARE(mission->count(), 4);
     QVERIFY(mission->isSynced());
+}
+
+void TestIntegration::openedMissionIsOneStep()
+{
+    QTemporaryDir dir;
+    const QUrl file = QUrl::fromLocalFile(dir.filePath(QStringLiteral("field.mission")));
+    m_core = std::make_unique<GcsCore>(localLink());
+    const auto isDrawn = [this] {
+        return m_core->mission()->count() == 1 && m_core->surveyArea()->count() == 2
+               && m_core->geofence()->count() == 1;
+    };
+    m_core->mission()->append(m_home.lat, m_home.lon);
+    m_core->surveyArea()->append(m_home.lat, m_home.lon);
+    m_core->surveyArea()->append(m_home.lat + 0.001, m_home.lon);
+    m_core->geofence()->append(m_home.lat, m_home.lon);
+    QVERIFY(m_core->saveMission(file));
+
+    const int steps = m_core->history()->count();
+    QVERIFY(m_core->openMission(file));
+    QCOMPARE(m_core->history()->count(), steps);
+
+    m_core->mission()->clear();
+    m_core->surveyArea()->remove(0);
+    m_core->geofence()->clear();
+    QVERIFY(m_core->openMission(file));
+    QVERIFY(isDrawn());
+
+    m_core->undo();
+    QCOMPARE(m_core->mission()->count() + m_core->geofence()->count(), 0);
+    QCOMPARE(m_core->surveyArea()->count(), 1);
+    m_core->redo();
+    QVERIFY(isDrawn());
+}
+
+void TestIntegration::brokenFileChangesNothing()
+{
+    m_core = std::make_unique<GcsCore>(localLink());
+    m_core->mission()->append(m_home.lat, m_home.lon);
+    QSignalSpy messages(m_core.get(), &GcsCore::notification);
+
+    QVERIFY(!m_core->openMission(QUrl::fromLocalFile(QCoreApplication::applicationFilePath())));
+    QCOMPARE(m_core->mission()->count(), 1);
+    QCOMPARE(m_core->history()->count(), 1);
+    QCOMPARE(messages.count(), 1);
+    QCOMPARE(messages.first().at(1).toInt(), int(GcsCore::Error));
 }
 
 QTEST_GUILESS_MAIN(TestIntegration)

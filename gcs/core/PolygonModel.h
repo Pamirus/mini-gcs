@@ -31,6 +31,7 @@ public:
     bool isValid() const { return m_points.size() >= 3; }
     QVariantList path() const;
     QList<geo::Coordinate> coordinates() const { return m_points; }
+    void replace(const QList<geo::Coordinate> &points, const QString &editText);
 
     Q_INVOKABLE void append(double latitude, double longitude);
     Q_INVOKABLE void setPosition(int index, double latitude, double longitude);

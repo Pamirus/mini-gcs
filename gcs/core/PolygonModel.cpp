@@ -44,6 +44,15 @@ QVariantList PolygonModel::path() const
     return result;
 }
 
+void PolygonModel::replace(const QList<geo::Coordinate> &points, const QString &editText)
+{
+    if (points == m_points)
+        return;
+    m_history->apply(editText,
+                     [this, points] { assign(points); },
+                     [this, previous = m_points] { assign(previous); });
+}
+
 void PolygonModel::append(double latitude, double longitude)
 {
     const int row = count();
@@ -76,11 +85,7 @@ void PolygonModel::remove(int index)
 
 void PolygonModel::clear()
 {
-    if (m_points.isEmpty())
-        return;
-    m_history->apply(m_kind == Kind::Geofence ? tr("clear geofence") : tr("clear survey area"),
-                     [this] { assign({}); },
-                     [this, previous = m_points] { assign(previous); });
+    replace({}, m_kind == Kind::Geofence ? tr("clear geofence") : tr("clear survey area"));
 }
 
 bool PolygonModel::contains(double latitude, double longitude) const
