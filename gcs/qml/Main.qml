@@ -138,6 +138,33 @@ ApplicationWindow {
         }
     }
 
+    DropArea {
+        id: dropArea
+        anchors.fill: parent
+        anchors.topMargin: -window.header.height
+        onEntered: (drag) => drag.accepted = drag.urls.length === 1 && drag.urls[0].toString().startsWith("file:")
+        onDropped: (drop) => {
+            // With a move the other program could delete the file.
+            drop.accept(Qt.CopyAction)
+            Gcs.openMission(drop.urls[0])
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.topMargin: window.header.height
+            visible: dropArea.containsDrag
+            color: "#cc0d1117"
+            border.color: Theme.accent
+            border.width: 3
+            Text {
+                anchors.centerIn: parent
+                text: qsTr("Drop to open the mission")
+                color: Theme.text
+                font.pixelSize: 20
+            }
+        }
+    }
+
     Toast {
         id: toast
         x: map.x + (map.width - width) / 2

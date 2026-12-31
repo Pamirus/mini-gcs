@@ -11,7 +11,7 @@ using a simple binary protocol.
 - Mission editing on a fake map (no QtLocation, just a grid and some drawn terrain)
 - Survey (lawnmower) pattern generation and geofence check
 - Undo and redo for everything drawn on the map
-- Missions can be saved to a file and opened again
+- Missions can be saved to a file and opened again, also by dropping the file on the window
 - Mission upload/download and commands with ack and retry
 - Telemetry recording, replay and simple plots
 

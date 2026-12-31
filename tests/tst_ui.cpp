@@ -4,6 +4,7 @@
 #include "MissionFile.h"
 #include "MissionModel.h"
 
+#include <QMimeData>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
 #include <QQuickStyle>
@@ -36,6 +37,7 @@ private slots:
     void undoKeysInTheAltitudeField();
     void saveAndOpenAFile();
     void openedMissionIsVisible();
+    void dropAFile();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
@@ -315,6 +317,38 @@ void TestUi::openedMissionIsVisible()
     for (const geo::Coordinate &corner : plan.geofence)
         QVERIFY(map.contains(onMap(corner.lat, corner.lon)));
     QVERIFY(onMap(41.01, 28.95).y() - onMap(41.04, 28.95).y() > map.height() / 2);
+}
+
+void TestUi::dropAFile()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("field.mission"));
+    QVERIFY(MissionFile::save(path, {{{39.9215, 32.8535, 50}}, {}, {}}));
+
+    // On the status bar, because the whole window takes files. Older versions of Qt have no constructor for QPointF.
+#if QT_VERSION < QT_VERSION_CHECK(6, 12, 0)
+    const QPoint position(300, 10);
+#else
+    const QPointF position(300, 10);
+#endif
+    const auto drop = [this, position](const QUrl &url) {
+        QMimeData data;
+        data.setUrls({url});
+        QDragEnterEvent enter(position, Qt::CopyAction | Qt::MoveAction, &data, Qt::LeftButton, {});
+        QCoreApplication::sendEvent(m_window, &enter);
+        if (!enter.isAccepted()) {
+            QDragLeaveEvent leave;
+            QCoreApplication::sendEvent(m_window, &leave);
+            return false;
+        }
+        QDropEvent event(position, Qt::CopyAction | Qt::MoveAction, &data, Qt::LeftButton, {});
+        QCoreApplication::sendEvent(m_window, &event);
+        return event.isAccepted() && event.dropAction() == Qt::CopyAction;
+    };
+
+    QVERIFY(!drop(QUrl(QStringLiteral("https://example.com/field.mission"))));
+    QVERIFY(drop(QUrl::fromLocalFile(path)));
+    QCOMPARE(m_core->mission()->count(), 1);
 }
 
 QTEST_MAIN(TestUi)
