@@ -33,6 +33,7 @@ private slots:
     void clickOnALegAddsAWaypointThere();
     void clickOnTheMapSelectsAWaypoint();
     void clickDoesNotMoveAWaypoint();
+    void buttonsAreAboveTheMarkers();
     void undoButtonsAndKeys();
     void deleteOnTheMapCanBeUndone();
     void heldAltitudeButtonIsOneStep();
@@ -277,6 +278,17 @@ void TestUi::clickDoesNotMoveAWaypoint()
     drag(onMap(before) + QPoint(9, 0), {2, 2});
     QVERIFY(mission->waypoints().first() == before);
     QCOMPARE(m_core->history()->count(), 1);
+}
+
+void TestUi::buttonsAreAboveTheMarkers()
+{
+    const auto *undo = m_window->findChild<QQuickItem *>(QStringLiteral("undoButton"));
+    const QPointF position = m_map->mapFromItem(undo, {undo->width() / 2, undo->height() / 2});
+    const GeoCoordinate underTheButton = m_projection->toCoordinate(position.x(), position.y());
+    m_core->mission()->append(underTheButton.latitude, underTheButton.longitude);
+
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, centerOf(undo));
+    QCOMPARE(m_core->mission()->count(), 0);
 }
 
 void TestUi::undoButtonsAndKeys()

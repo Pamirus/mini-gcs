@@ -595,6 +595,8 @@ Item {
     }
 
     component Panel: Rectangle {
+        // Above the markers.
+        z: 5
         radius: 6
         color: "#e6151b23"
         border.color: Theme.border
