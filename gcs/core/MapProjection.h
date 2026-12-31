@@ -45,9 +45,12 @@ public:
     Q_INVOKABLE void panBy(double dx, double dy);
     Q_INVOKABLE void zoomAround(double x, double y, double delta);
     Q_INVOKABLE void centerOn(double latitude, double longitude);
+    // Shows all the points, with a margin in pixels around them.
+    Q_INVOKABLE void fitPath(const QVariantList &lonLatPath, double margin);
 
     static constexpr double kMinZoom = 12.0;
     static constexpr double kMaxZoom = 20.0;
+    static constexpr double kMaxFitZoom = 17.0;
 
 signals:
     void changed();

@@ -73,6 +73,16 @@ Item {
             proj.centerOn(vehicle.latitude, vehicle.longitude)
     }
 
+    function showMission() {
+        const points = [...Gcs.mission.path, ...Gcs.surveyArea.path, ...Gcs.geofence.path]
+        if (points.length === 0)
+            return
+        // Otherwise the next position of the vehicle takes the map away again.
+        followVehicle = false
+        centeredOnce = true
+        proj.fitPath(points, 70)
+    }
+
     Rectangle {
         anchors.fill: parent
         color: "#0f1418"
@@ -211,6 +221,10 @@ Item {
             terrainCanvas.requestPaint()
             overlay.requestPaint()
         }
+    }
+    Connections {
+        target: Gcs
+        function onMissionOpened() { root.showMission() }
     }
     Connections {
         target: Gcs.mission

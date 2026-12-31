@@ -2,6 +2,7 @@
 
 #include "geo/GeoUtils.h"
 
+#include <QPolygonF>
 #include <QtMath>
 
 #include <algorithm>
@@ -111,6 +112,25 @@ void MapProjection::zoomAround(double x, double y, double delta)
 void MapProjection::centerOn(double latitude, double longitude)
 {
     setCenter(geo::toMercator({latitude, longitude}));
+}
+
+void MapProjection::fitPath(const QVariantList &lonLatPath, double margin)
+{
+    QPolygonF points;
+    for (const QVariant &v : lonLatPath) {
+        const QPointF p = v.toPointF();
+        points.append(geo::toMercator({p.y(), p.x()}));
+    }
+    if (points.isEmpty())
+        return;
+
+    // A single point has no size. The scale becomes infinite then, and the zoom limit takes over.
+    const QRectF bounds = points.boundingRect();
+    const double scale = std::min(std::max(1.0, m_width - 2 * margin) / bounds.width(),
+                                  std::max(1.0, m_height - 2 * margin) / bounds.height());
+    m_zoom = std::clamp(std::log2(scale / kTileSize), kMinZoom, kMaxFitZoom);
+    m_center = bounds.center();
+    notify();
 }
 
 double MapProjection::worldSize() const

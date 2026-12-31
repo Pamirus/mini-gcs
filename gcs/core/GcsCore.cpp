@@ -170,6 +170,7 @@ bool GcsCore::openMission(const QUrl &file)
     }
     setMissionFile(file);
     logEvent(tr("Opened %1").arg(file.fileName()), Info, true);
+    emit missionOpened();
     return true;
 }
 

@@ -78,6 +78,7 @@ public:
     static constexpr int kMaxEvents = 200;
 
 signals:
+    void missionOpened();
     void missionFileChanged();
     void fenceStatusChanged();
     void eventsChanged();

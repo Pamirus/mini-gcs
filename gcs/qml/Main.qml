@@ -147,6 +147,7 @@ ApplicationWindow {
     Connections {
         target: Gcs
         function onNotification(message, severity) { toast.show(message, severity) }
+        function onMissionOpened() { tabs.currentIndex = 0 }
     }
 
     Connections {

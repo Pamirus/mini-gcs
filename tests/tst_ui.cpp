@@ -1,6 +1,7 @@
 #include "EditHistory.h"
 #include "GcsCore.h"
 #include "MapProjection.h"
+#include "MissionFile.h"
 #include "MissionModel.h"
 
 #include <QQmlApplicationEngine>
@@ -34,6 +35,7 @@ private slots:
     void heldAltitudeButtonIsOneStep();
     void undoKeysInTheAltitudeField();
     void saveAndOpenAFile();
+    void openedMissionIsVisible();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
@@ -296,6 +298,23 @@ void TestUi::saveAndOpenAFile()
     press(QKeySequence::Open);
     acceptDialog(openDialog);
     QCOMPARE(mission->count(), 2);
+}
+
+void TestUi::openedMissionIsVisible()
+{
+    // Far from where the map is at the start.
+    const MissionPlan plan{{{41.02, 28.96, 50}, {41.03, 28.99, 50}}, {}, {{41.01, 28.95}, {41.04, 28.95}, {41.04, 29}}};
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("istanbul.mission"));
+    QVERIFY(MissionFile::save(path, plan));
+    QVERIFY(m_core->openMission(QUrl::fromLocalFile(path)));
+
+    const QRect map = m_map->mapRectToScene(m_map->boundingRect()).toRect();
+    for (const MissionModel::Waypoint &waypoint : plan.waypoints)
+        QVERIFY(map.contains(onMap(waypoint)));
+    for (const geo::Coordinate &corner : plan.geofence)
+        QVERIFY(map.contains(onMap(corner.lat, corner.lon)));
+    QVERIFY(onMap(41.01, 28.95).y() - onMap(41.04, 28.95).y() > map.height() / 2);
 }
 
 QTEST_MAIN(TestUi)
