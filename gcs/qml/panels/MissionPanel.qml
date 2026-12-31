@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import MiniGcs
 
@@ -11,6 +12,40 @@ Item {
 
     readonly property var mission: Gcs.mission
     readonly property var transfer: Gcs.missionTransfer
+
+    Action {
+        id: openAction
+        text: qsTr("Open…")
+        shortcut: StandardKey.Open
+        onTriggered: openDialog.open()
+    }
+    Action {
+        id: saveAction
+        text: qsTr("Save…")
+        shortcut: StandardKey.Save
+        enabled: root.mission.count + Gcs.surveyArea.count + Gcs.geofence.count > 0
+        onTriggered: {
+            saveDialog.selectedFile = Gcs.missionFile
+            saveDialog.open()
+        }
+    }
+
+    FileDialog {
+        id: openDialog
+        objectName: "openDialog"
+        title: qsTr("Open mission")
+        nameFilters: [qsTr("Missions (*.mission)"), qsTr("All files (*)")]
+        onAccepted: Gcs.openMission(selectedFile)
+    }
+    FileDialog {
+        id: saveDialog
+        objectName: "saveDialog"
+        title: qsTr("Save mission")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "mission"
+        nameFilters: [qsTr("Missions (*.mission)")]
+        onAccepted: Gcs.saveMission(selectedFile)
+    }
 
     component Card: Rectangle {
         default property alias content: cardLayout.data
@@ -63,6 +98,18 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             SectionLabel { text: qsTr("Mission"); Layout.fillWidth: true }
+            Button {
+                action: openAction
+                objectName: "openButton"
+                flat: true
+                implicitHeight: 32
+            }
+            Button {
+                action: saveAction
+                objectName: "saveButton"
+                flat: true
+                implicitHeight: 32
+            }
             Rectangle {
                 implicitWidth: syncLabel.implicitWidth + 14
                 implicitHeight: 20

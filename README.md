@@ -11,6 +11,7 @@ using a simple binary protocol.
 - Mission editing on a fake map (no QtLocation, just a grid and some drawn terrain)
 - Survey (lawnmower) pattern generation and geofence check
 - Undo and redo for everything drawn on the map
+- Missions can be saved to a file and opened again
 - Mission upload/download and commands with ack and retry
 - Telemetry recording, replay and simple plots
 
@@ -49,6 +50,7 @@ Logs are saved under the app data folder (`~/.local/share/mini-gcs/mini-gcs/logs
   come in 500 ms the last message is sent again. Commands are retried 4 times.
 - Packet loss is calculated from gaps in the sequence numbers.
 - Logs keep the raw datagrams with timestamps, so replay goes through the same parser as live data.
+- Mission files are JSON with the waypoints, the survey area and the geofence. Altitudes are in metres above home.
 - Survey: rotate the polygon so the lines are horizontal, intersect each line with the edges, alternate direction.
 
 ## Layout

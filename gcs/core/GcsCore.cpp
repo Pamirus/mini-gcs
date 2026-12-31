@@ -21,6 +21,8 @@ GcsCore::GcsCore(const LinkConfig &config, QObject *parent)
     , m_geofence(new PolygonModel(PolygonModel::Kind::Geofence, m_history, this))
     , m_transfer(new MissionTransfer(m_link, this))
     , m_replay(new TelemetryReplayer(this))
+    , m_missionFile(QUrl::fromLocalFile(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)
+                                        + QStringLiteral("/untitled.mission")))
     , m_logDirectory(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/logs"))
 {
     Q_ASSERT(!s_instance);
@@ -144,6 +146,7 @@ bool GcsCore::saveMission(const QUrl &file)
         logEvent(tr("Cannot save %1: %2").arg(file.fileName(), error), Error, true);
         return false;
     }
+    setMissionFile(file);
     logEvent(tr("Saved %1").arg(file.fileName()), Info, true);
     return true;
 }
@@ -165,6 +168,7 @@ bool GcsCore::openMission(const QUrl &file)
         m_geofence->replace(opened->geofence, editText);
         m_history->endMacro();
     }
+    setMissionFile(file);
     logEvent(tr("Opened %1").arg(file.fileName()), Info, true);
     return true;
 }
@@ -172,6 +176,14 @@ bool GcsCore::openMission(const QUrl &file)
 MissionPlan GcsCore::plan() const
 {
     return {m_mission->waypoints(), m_surveyArea->coordinates(), m_geofence->coordinates()};
+}
+
+void GcsCore::setMissionFile(const QUrl &file)
+{
+    if (file == m_missionFile)
+        return;
+    m_missionFile = file;
+    emit missionFileChanged();
 }
 
 void GcsCore::uploadMission()

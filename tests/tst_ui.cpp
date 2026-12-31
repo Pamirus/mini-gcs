@@ -8,6 +8,7 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QtQml/QQmlExtensionPlugin>
 
@@ -32,6 +33,7 @@ private slots:
     void deleteOnTheMapCanBeUndone();
     void heldAltitudeButtonIsOneStep();
     void undoKeysInTheAltitudeField();
+    void saveAndOpenAFile();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
@@ -41,6 +43,7 @@ private:
     QPoint plusOf(const QQuickItem *box) const { return centerOf(box) + QPoint(int(box->width() * 0.43), 0); }
     void type(const QString &text);
     void drag(QPoint from, QPoint by);
+    void acceptDialog(QObject *dialog);
     void press(QKeySequence::StandardKey key) { QTest::keySequence(m_window, QKeySequence(key)); }
 
     std::unique_ptr<GcsCore> m_core;
@@ -124,6 +127,14 @@ void TestUi::type(const QString &text)
     press(QKeySequence::SelectAll);
     for (const QChar character : text)
         QTest::keyClick(m_window, character.toLatin1());
+}
+
+// Takes the file that is selected when the dialog appears.
+void TestUi::acceptDialog(QObject *dialog)
+{
+    QTRY_VERIFY(dialog->property("visible").toBool());
+    QMetaObject::invokeMethod(dialog, "accept");
+    QTRY_VERIFY(!dialog->property("visible").toBool());
 }
 
 void TestUi::markersFollowTheMap()
@@ -259,6 +270,32 @@ void TestUi::undoKeysInTheAltitudeField()
     QCOMPARE(field->property("text").toString(), QStringLiteral("50"));
     press(QKeySequence::Redo);
     QCOMPARE(altitude(), 80.0);
+}
+
+void TestUi::saveAndOpenAFile()
+{
+    auto *saveDialog = m_window->findChild<QObject *>(QStringLiteral("saveDialog"));
+    auto *openDialog = m_window->findChild<QObject *>(QStringLiteral("openDialog"));
+    const auto *saveButton = m_window->findChild<QQuickItem *>(QStringLiteral("saveButton"));
+    QVERIFY(saveDialog && openDialog && saveButton);
+    QVERIFY(!saveButton->isEnabled());
+
+    QTemporaryDir dir;
+    const QUrl file = QUrl::fromLocalFile(dir.filePath(QStringLiteral("field.mission")));
+    MissionModel *mission = m_core->mission();
+    mission->append(39.9215, 32.8535);
+    QVERIFY(m_core->saveMission(file));
+
+    // The dialog starts with the file that was saved last.
+    mission->append(39.922, 32.854);
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, centerOf(saveButton));
+    acceptDialog(saveDialog);
+
+    mission->clear();
+    openDialog->setProperty("selectedFile", file);
+    press(QKeySequence::Open);
+    acceptDialog(openDialog);
+    QCOMPARE(mission->count(), 2);
 }
 
 QTEST_MAIN(TestUi)

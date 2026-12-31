@@ -31,6 +31,7 @@ class GcsCore : public QObject
     Q_PROPERTY(PolygonModel *geofence READ geofence CONSTANT)
     Q_PROPERTY(MissionTransfer *missionTransfer READ missionTransfer CONSTANT)
     Q_PROPERTY(TelemetryReplayer *replay READ replay CONSTANT)
+    Q_PROPERTY(QUrl missionFile READ missionFile NOTIFY missionFileChanged)
     Q_PROPERTY(int waypointsOutsideFence READ waypointsOutsideFence NOTIFY fenceStatusChanged)
     Q_PROPERTY(bool vehicleOutsideFence READ vehicleOutsideFence NOTIFY fenceStatusChanged)
     Q_PROPERTY(QVariantList events READ events NOTIFY eventsChanged)
@@ -54,6 +55,8 @@ public:
     PolygonModel *geofence() const { return m_geofence; }
     MissionTransfer *missionTransfer() const { return m_transfer; }
     TelemetryReplayer *replay() const { return m_replay; }
+    // The file that was opened or saved last. Before that, a name to start with.
+    QUrl missionFile() const { return m_missionFile; }
     int waypointsOutsideFence() const { return m_waypointsOutsideFence; }
     bool vehicleOutsideFence() const { return m_vehicleOutsideFence; }
     QVariantList events() const { return m_events; }
@@ -75,6 +78,7 @@ public:
     static constexpr int kMaxEvents = 200;
 
 signals:
+    void missionFileChanged();
     void fenceStatusChanged();
     void eventsChanged();
     void recordingsChanged();
@@ -82,6 +86,7 @@ signals:
 
 private:
     MissionPlan plan() const;
+    void setMissionFile(const QUrl &file);
     void onLivePacket(const proto::Packet &packet);
     void onReplayPacket(const proto::Packet &packet);
     void onVehicleStatusChanged();
@@ -99,6 +104,7 @@ private:
     MissionTransfer *m_transfer;
     TelemetryReplayer *m_replay;
 
+    QUrl m_missionFile;
     QList<MissionModel::Waypoint> m_uploading;
     int m_waypointsOutsideFence = 0;
     bool m_vehicleOutsideFence = false;
