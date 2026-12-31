@@ -13,6 +13,7 @@ class TestMissionModel : public QObject
 
 private slots:
     void editingKeepsModelConsistent();
+    void insertedWaypointFitsIn();
     void distanceAndDurationFollowEdits();
     void syncedMeansSameAsOnVehicle();
     void currentRoleFollowsVehicle();
@@ -54,6 +55,31 @@ void TestMissionModel::editingKeepsModelConsistent()
     model.clear();
     model.replace({}, QStringLiteral("load"));
     QCOMPARE(history.count(), steps);
+}
+
+void TestMissionModel::insertedWaypointFitsIn()
+{
+    EditHistory history;
+    MissionModel model(&history);
+    QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+    model.replace({{39.92, 32.85, 50}, {39.96, 32.85, 90}}, QStringLiteral("load"));
+
+    model.insert(1, 39.93, 32.85);
+    QCOMPARE(model.waypoints().at(1), (MissionModel::Waypoint{39.93, 32.85, 60}));
+    QCOMPARE(history.undoText(), QStringLiteral("add waypoint 2"));
+    model.insert(1, 39.92, 32.85);
+    QCOMPARE(model.waypoints().at(1).altitude, 50.0);
+
+    model.setDefaultAltitude(120);
+    model.insert(0, 39.91, 32.85);
+    model.insert(model.count(), 39.97, 32.85);
+    QCOMPARE(model.waypoints().first().altitude, 120.0);
+    QCOMPARE(model.waypoints().last().altitude, 120.0);
+    QCOMPARE(model.count(), 6);
+
+    model.insert(-1, 39.92, 32.85);
+    model.insert(7, 39.92, 32.85);
+    QCOMPARE(model.count(), 6);
 }
 
 void TestMissionModel::distanceAndDurationFollowEdits()
@@ -197,7 +223,7 @@ void TestMissionModel::everyEditCanBeUndone()
     QList<Plan> plans{plan()};
     while (history.count() < 300) {
         const int index = random.bounded(mission.count() + 1);
-        switch (random.bounded(14)) {
+        switch (random.bounded(15)) {
         case 0: mission.clear(); break;
         case 1: mission.replace({{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}, QStringLiteral("load")); break;
         case 2: case 3: mission.remove(index); break;
@@ -206,6 +232,7 @@ void TestMissionModel::everyEditCanBeUndone()
         case 6: mission.setPosition(index, coordinate(), coordinate()); break;
         case 7: case 8: edit(survey); break;
         case 9: case 10: edit(fence); break;
+        case 11: mission.insert(index, coordinate(), coordinate()); break;
         default: mission.append(coordinate(), coordinate()); break;
         }
         if (history.count() == plans.size())

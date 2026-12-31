@@ -5,6 +5,8 @@
 
 #include <QPointF>
 
+#include <cmath>
+
 MissionModel::MissionModel(EditHistory *history, QObject *parent)
     : QAbstractListModel(parent)
     , m_history(history)
@@ -115,11 +117,17 @@ void MissionModel::setDefaultAltitude(double altitude)
 
 void MissionModel::append(double latitude, double longitude)
 {
-    const int row = count();
-    const Waypoint waypoint{latitude, longitude, m_defaultAltitude};
-    m_history->apply(tr("add waypoint %1").arg(row + 1),
-                     [this, row, waypoint] { insertAt(row, waypoint); },
-                     [this, row] { removeAt(row); });
+    insert(count(), latitude, longitude);
+}
+
+void MissionModel::insert(int index, double latitude, double longitude)
+{
+    if (index < 0 || index > count())
+        return;
+    const Waypoint waypoint{latitude, longitude, altitudeFor(index, {latitude, longitude})};
+    m_history->apply(tr("add waypoint %1").arg(index + 1),
+                     [this, index, waypoint] { insertAt(index, waypoint); },
+                     [this, index] { removeAt(index); });
 }
 
 void MissionModel::setPosition(int index, double latitude, double longitude)
@@ -162,6 +170,18 @@ void MissionModel::move(int from, int to)
 void MissionModel::clear()
 {
     replace({}, tr("clear mission"));
+}
+
+double MissionModel::altitudeFor(int index, geo::Coordinate position) const
+{
+    if (index == 0 || index == count())
+        return m_defaultAltitude;
+    const Waypoint &before = m_waypoints.at(index - 1);
+    const Waypoint &after = m_waypoints.at(index);
+    const double done = geo::distance({before.latitude, before.longitude}, position);
+    const double left = geo::distance(position, {after.latitude, after.longitude});
+    const double part = done + left > 0 ? done / (done + left) : 0;
+    return std::round(std::lerp(before.altitude, after.altitude, part));
 }
 
 void MissionModel::change(int row, const Waypoint &waypoint, const QString &editText)

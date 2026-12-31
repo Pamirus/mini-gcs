@@ -67,6 +67,8 @@ public:
     void setDefaultAltitude(double altitude);
 
     Q_INVOKABLE void append(double latitude, double longitude);
+    // Between two waypoints the new one gets an altitude between theirs, elsewhere the default altitude.
+    Q_INVOKABLE void insert(int index, double latitude, double longitude);
     Q_INVOKABLE void setPosition(int index, double latitude, double longitude);
     Q_INVOKABLE void setAltitude(int index, double altitude);
     Q_INVOKABLE void remove(int index);
@@ -81,6 +83,7 @@ signals:
     void defaultAltitudeChanged();
 
 private:
+    double altitudeFor(int index, geo::Coordinate position) const;
     void change(int row, const Waypoint &waypoint, const QString &editText);
 
     void insertAt(int row, const Waypoint &waypoint);
