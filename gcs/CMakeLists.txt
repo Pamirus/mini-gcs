@@ -35,6 +35,7 @@ qt_add_qml_module(gcs_core
         qml/components/StatusBar.qml
         qml/components/TelemetryGrid.qml
         qml/components/Toast.qml
+        qml/components/WaypointList.qml
         qml/panels/EventLog.qml
         qml/panels/MissionPanel.qml
         qml/panels/ReplayPanel.qml

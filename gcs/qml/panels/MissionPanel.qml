@@ -151,78 +151,10 @@ Item {
             value: root.transfer.progress
         }
 
-        ListView {
-            id: list
+        WaypointList {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumHeight: 120
-            clip: true
-            spacing: 4
-            model: root.mission
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {}
-
-            delegate: Rectangle {
-                id: row
-                required property int index
-                required property real latitude
-                required property real longitude
-                required property real altitude
-                required property bool current
-
-                width: ListView.view.width - 8
-                height: 44
-                radius: 4
-                color: current ? Qt.rgba(0.4, 0.73, 0.42, 0.15) : Theme.card
-                border.color: current ? Theme.ok : "transparent"
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 8
-                    anchors.rightMargin: 4
-                    spacing: 8
-
-                    Rectangle {
-                        implicitWidth: 24
-                        implicitHeight: 24
-                        radius: 12
-                        color: row.current ? Theme.ok : Theme.mission
-                        Text {
-                            anchors.centerIn: parent
-                            text: row.index + 1
-                            color: "black"
-                            font.pixelSize: 11
-                            font.bold: true
-                        }
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: row.latitude.toFixed(5) + "\n" + row.longitude.toFixed(5)
-                        color: Theme.textMuted
-                        font.pixelSize: 10
-                        font.family: Theme.monoFont
-                    }
-                    NumberBox {
-                        from: root.mission.minAltitude
-                        to: root.mission.maxAltitude
-                        stepSize: 5
-                        value: Math.round(row.altitude)
-                        implicitWidth: 112
-                        implicitHeight: 34
-                        font.pixelSize: 11
-                        onValueModified: root.mission.setAltitude(row.index, value)
-                    }
-                    ToolButton {
-                        text: "✕"
-                        implicitWidth: 32
-                        implicitHeight: 32
-                        font.pixelSize: 12
-                        onClicked: root.mission.remove(row.index)
-                        ToolTip.visible: hovered
-                        ToolTip.text: qsTr("Delete waypoint")
-                    }
-                }
-            }
         }
 
         RowLayout {
