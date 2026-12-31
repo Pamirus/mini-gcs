@@ -10,6 +10,8 @@ struct Coordinate
 {
     double lat = 0.0;
     double lon = 0.0;
+
+    bool operator==(const Coordinate &) const = default;
 };
 
 double distance(Coordinate a, Coordinate b);
