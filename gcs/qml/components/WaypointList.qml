@@ -8,6 +8,40 @@ import MiniGcs
 ListView {
     id: root
 
+    readonly property real rowHeight: 44
+
+    // The row in the hand and the place it would take now. The mission changes only when the row is dropped.
+    property WaypointRow held: null
+    readonly property int heldIndex: held ? held.index : -1
+    readonly property int place:
+        Math.max(0, Math.min(count - 1, Math.round((contentY - originY + heldY) / (rowHeight + spacing))))
+
+    property real grabY
+    property real pointerY
+    readonly property real heldY: Math.max(0, Math.min(pointerY - grabY, Math.min(height, contentHeight) - rowHeight))
+
+    // The others slide out of the way. When the row is dropped they are in their new places already.
+    property bool sliding: false
+
+    function pickUp(row, y) {
+        grabY = y - (row.y - contentY)
+        pointerY = y
+        held = row
+        sliding = true
+    }
+
+    function putBack() {
+        sliding = false
+        held = null
+    }
+
+    function drop() {
+        const from = heldIndex
+        const to = place
+        putBack()
+        Gcs.mission.move(from, to)
+    }
+
     clip: true
     spacing: 4
     model: Gcs.mission
@@ -23,15 +57,29 @@ ListView {
         required property real altitude
         required property bool current
 
+        readonly property bool held: root.held === row
+        // The rows between the old and the new place of the held one move over by one.
+        readonly property int shift: root.heldIndex < 0 || held ? 0
+                                     : index > root.heldIndex && index <= root.place ? -1
+                                     : index < root.heldIndex && index >= root.place ? 1 : 0
+        property real offset: shift * (height + root.spacing)
+
         width: root.width - 8
-        height: 44
+        height: root.rowHeight
+
+        Behavior on offset {
+            enabled: root.sliding
+            NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+        }
 
         Rectangle {
+            parent: row.held ? root : row
+            y: row.held ? root.heldY : row.offset
             width: row.width
             height: row.height
             radius: 4
-            color: row.current ? Qt.rgba(0.4, 0.73, 0.42, 0.15) : Theme.card
-            border.color: row.current ? Theme.ok : "transparent"
+            color: row.held ? Theme.border : row.current ? Qt.rgba(0.4, 0.73, 0.42, 0.15) : Theme.card
+            border.color: row.held ? Theme.accent : row.current ? Theme.ok : "transparent"
 
             RowLayout {
                 anchors.fill: parent
@@ -39,6 +87,19 @@ ListView {
                 anchors.rightMargin: 4
                 spacing: 8
 
+                Grid {
+                    columns: 2
+                    spacing: 3
+                    Repeater {
+                        model: 6
+                        Rectangle {
+                            implicitWidth: 3
+                            implicitHeight: 3
+                            radius: 1.5
+                            color: handle.containsMouse || row.held ? Theme.text : Theme.textMuted
+                        }
+                    }
+                }
                 Rectangle {
                     implicitWidth: 24
                     implicitHeight: 24
@@ -46,7 +107,7 @@ ListView {
                     color: row.current ? Theme.ok : Theme.mission
                     Text {
                         anchors.centerIn: parent
-                        text: row.index + 1
+                        text: (row.held ? root.place : row.index + row.shift) + 1
                         color: "black"
                         font.pixelSize: 11
                         font.bold: true
@@ -78,6 +139,25 @@ ListView {
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Delete waypoint")
                 }
+            }
+
+            MouseArea {
+                id: handle
+                width: 46
+                height: parent.height
+                hoverEnabled: true
+                preventStealing: true
+                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                onPressed: (mouse) => root.pickUp(row, mapToItem(root, 0, mouse.y).y)
+                onPositionChanged: (mouse) => {
+                    if (pressed)
+                        root.pointerY = mapToItem(root, 0, mouse.y).y
+                }
+                onReleased: root.drop()
+                onCanceled: root.putBack()
+                ToolTip.visible: containsMouse && !pressed
+                ToolTip.delay: 500
+                ToolTip.text: qsTr("Drag to reorder")
             }
         }
     }

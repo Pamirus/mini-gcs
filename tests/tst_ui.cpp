@@ -38,10 +38,14 @@ private slots:
     void saveAndOpenAFile();
     void openedMissionIsVisible();
     void dropAFile();
+    void dragARowInTheList();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
     QPoint onMap(const MissionModel::Waypoint &waypoint) const { return onMap(waypoint.latitude, waypoint.longitude); }
+    QQuickItem *missionList() const;
+    QQuickItem *rowInTheList(int index) const;
+    QPoint handleOf(const QQuickItem *row) const { return row->mapToScene({12, row->height() / 2}).toPoint(); }
     QQuickItem *altitudeBox() const;
     QPoint centerOf(const QQuickItem *item) const;
     QPoint plusOf(const QQuickItem *box) const { return centerOf(box) + QPoint(int(box->width() * 0.43), 0); }
@@ -105,12 +109,23 @@ QPoint TestUi::onMap(double latitude, double longitude) const
     return m_map->mapToScene(m_projection->toScreen(latitude, longitude)).toPoint();
 }
 
-QQuickItem *TestUi::altitudeBox() const
+QQuickItem *TestUi::missionList() const
 {
-    const QQuickItem *list = findItem(m_window->contentItem(), [this](const QQuickItem *item) {
+    return findItem(m_window->contentItem(), [this](const QQuickItem *item) {
         return item->inherits("QQuickListView") && item->property("model").value<MissionModel *>() == m_core->mission();
     });
-    return findItem(list, [](const QQuickItem *item) { return item->inherits("QQuickSpinBox"); });
+}
+
+QQuickItem *TestUi::rowInTheList(int index) const
+{
+    QQuickItem *row = nullptr;
+    QMetaObject::invokeMethod(missionList(), "itemAtIndex", qReturnArg(row), index);
+    return row;
+}
+
+QQuickItem *TestUi::altitudeBox() const
+{
+    return findItem(missionList(), [](const QQuickItem *item) { return item->inherits("QQuickSpinBox"); });
 }
 
 QPoint TestUi::centerOf(const QQuickItem *item) const
@@ -349,6 +364,33 @@ void TestUi::dropAFile()
     QVERIFY(!drop(QUrl(QStringLiteral("https://example.com/field.mission"))));
     QVERIFY(drop(QUrl::fromLocalFile(path)));
     QCOMPARE(m_core->mission()->count(), 1);
+}
+
+void TestUi::dragARowInTheList()
+{
+    MissionModel *mission = m_core->mission();
+    for (const double latitude : {39.9215, 39.9220, 39.9225, 39.9230})
+        mission->append(latitude, 32.8535);
+    const QList<MissionModel::Waypoint> before = mission->waypoints();
+    QTRY_VERIFY(rowInTheList(3));
+    const QPoint first = handleOf(rowInTheList(0));
+    const QPoint third = handleOf(rowInTheList(2));
+    const QQuickItem *card = rowInTheList(2)->childItems().constFirst();
+
+    // The other rows make room, but the mission stays as it is until the row is dropped.
+    QTest::mousePress(m_window, Qt::LeftButton, {}, first);
+    QTest::mouseMove(m_window, third);
+    QTRY_COMPARE(handleOf(card), handleOf(rowInTheList(1)));
+    QVERIFY(mission->waypoints() == before);
+    QTest::mouseRelease(m_window, Qt::LeftButton, {}, third);
+    QVERIFY(mission->waypoints() == QList({before.at(1), before.at(2), before.at(0), before.at(3)}));
+    QTRY_COMPARE(handleOf(card), handleOf(rowInTheList(1)));
+
+    press(QKeySequence::Undo);
+    QVERIFY(mission->waypoints() == before);
+    QTRY_COMPARE(handleOf(card), third);
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, third);
+    QVERIFY(mission->waypoints() == before);
 }
 
 QTEST_MAIN(TestUi)
