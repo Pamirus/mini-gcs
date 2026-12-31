@@ -33,6 +33,10 @@ ApplicationWindow {
         onActivated: Gcs.redo()
     }
 
+    WaypointSelection {
+        id: waypointSelection
+    }
+
     RowLayout {
         anchors.fill: parent
         spacing: 0
@@ -74,6 +78,7 @@ ApplicationWindow {
 
         MapView {
             id: map
+            selection: waypointSelection
             Layout.fillWidth: true
             Layout.fillHeight: true
         }

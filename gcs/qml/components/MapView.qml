@@ -8,6 +8,7 @@ import MiniGcs
 Item {
     id: root
 
+    required property WaypointSelection selection
     property string tool: "pan"
     property bool followVehicle: false
     property bool centeredOnce: false
@@ -67,13 +68,11 @@ Item {
 
     function addWaypoint(x, y) {
         const leg = proj.legAt(Gcs.mission.path, x, y, legTolerance)
-        if (leg.index < 0) {
-            const c = proj.toCoordinate(x, y)
-            Gcs.mission.append(c.latitude, c.longitude)
-        } else {
-            const c = proj.toCoordinate(leg.position.x, leg.position.y)
-            Gcs.mission.insert(leg.index, c.latitude, c.longitude)
-        }
+        const onLeg = leg.index > 0
+        const index = onLeg ? leg.index : Gcs.mission.count
+        const c = onLeg ? proj.toCoordinate(leg.position.x, leg.position.y) : proj.toCoordinate(x, y)
+        Gcs.mission.insert(index, c.latitude, c.longitude)
+        selection.pick(index)
     }
 
     function handleClick(x, y) {
@@ -84,6 +83,8 @@ Item {
             Gcs.surveyArea.append(c.latitude, c.longitude)
         else if (tool === "fence")
             Gcs.geofence.append(c.latitude, c.longitude)
+        else
+            selection.clear()
     }
 
     function centerOnVehicle() {
@@ -437,6 +438,7 @@ Item {
             required property bool current
 
             readonly property point position: proj.toScreen(latitude, longitude, proj.revision)
+            readonly property bool selected: root.selection.contains(index)
             readonly property bool outsideFence: {
                 if (!Gcs.geofence.valid)
                     return false
@@ -446,7 +448,7 @@ Item {
 
             x: position.x - width / 2
             y: position.y - height / 2
-            z: current ? 2 : 1
+            z: selected ? 3 : current ? 2 : 1
             width: 26
             height: 26
             radius: 13
@@ -454,6 +456,15 @@ Item {
             border.color: "black"
             border.width: 1.5
 
+            Rectangle {
+                visible: waypoint.selected
+                anchors.fill: parent
+                anchors.margins: -5
+                radius: width / 2
+                color: "transparent"
+                border.color: Theme.accent
+                border.width: 3
+            }
             Text {
                 anchors.centerIn: parent
                 text: waypoint.index + 1
@@ -463,7 +474,7 @@ Item {
             }
             Text {
                 anchors.top: parent.bottom
-                anchors.topMargin: 1
+                anchors.topMargin: waypoint.selected ? 6 : 1
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Math.round(waypoint.altitude) + " m"
                 color: Theme.text
@@ -473,6 +484,10 @@ Item {
             }
 
             DragArea {
+                onPressed: (mouse) => {
+                    if (mouse.button === Qt.LeftButton)
+                        root.selection.pick(waypoint.index)
+                }
                 onDragged: (c) => Gcs.mission.setPosition(waypoint.index, c.latitude, c.longitude)
                 onRemoveRequested: Gcs.mission.remove(waypoint.index)
             }
@@ -485,7 +500,7 @@ Item {
         visible: root.vehicle.hasPosition
         x: position.x - width / 2
         y: position.y - height / 2
-        z: 3
+        z: 4
         width: 34
         height: 34
         rotation: root.vehicle.yaw

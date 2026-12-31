@@ -31,6 +31,7 @@ private slots:
     void markersFollowTheMap();
     void dragIsOneStep();
     void clickOnALegAddsAWaypointThere();
+    void clickOnTheMapSelectsAWaypoint();
     void clickDoesNotMoveAWaypoint();
     void undoButtonsAndKeys();
     void deleteOnTheMapCanBeUndone();
@@ -73,6 +74,13 @@ static QQuickItem *findItem(const QQuickItem *parent, const std::function<bool(c
             return found;
     }
     return nullptr;
+}
+
+// The waypoint that the list or the map shows as selected.
+static int selectedIn(const QQuickItem *view)
+{
+    const QQuickItem *item = findItem(view, [](const QQuickItem *item) { return item->property("selected").toBool(); });
+    return item ? item->property("index").toInt() : -1;
 }
 
 void TestUi::initTestCase()
@@ -225,6 +233,36 @@ void TestUi::clickOnALegAddsAWaypointThere()
     press(QKeySequence::Undo);
     press(QKeySequence::Undo);
     QVERIFY(mission->waypoints() == before);
+}
+
+void TestUi::clickOnTheMapSelectsAWaypoint()
+{
+    MissionModel *mission = m_core->mission();
+    for (const double latitude : {39.9205, 39.9215, 39.9225})
+        mission->append(latitude, 32.8535);
+    const QPoint second = onMap(mission->waypoints().at(1));
+    const QPoint empty = second + QPoint(100, 0);
+    QCOMPARE(selectedIn(m_map), -1);
+
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, second);
+    QCOMPARE(selectedIn(m_map), 1);
+    mission->move(0, 2);
+    QCOMPARE(selectedIn(m_map), 0);
+
+    // A deleted waypoint takes the selection with it, another one doesn't.
+    QTest::mouseClick(m_window, Qt::RightButton, {}, onMap(mission->waypoints().at(1)));
+    QTRY_COMPARE(mission->count(), 2);
+    QCOMPARE(selectedIn(m_map), 0);
+    QTest::mouseClick(m_window, Qt::RightButton, {}, second);
+    QTRY_COMPARE(mission->count(), 1);
+    QCOMPARE(selectedIn(m_map), -1);
+
+    m_map->setProperty("tool", QStringLiteral("waypoint"));
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, empty);
+    QCOMPARE(selectedIn(m_map), 1);
+    m_map->setProperty("tool", QStringLiteral("pan"));
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, empty + QPoint(0, 100));
+    QCOMPARE(selectedIn(m_map), -1);
 }
 
 void TestUi::clickDoesNotMoveAWaypoint()
