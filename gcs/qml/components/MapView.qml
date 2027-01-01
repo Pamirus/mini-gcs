@@ -575,38 +575,34 @@ Item {
         }
     }
 
-    component MapButton: Rectangle {
+    component MapButton: AbstractButton {
         id: button
-        property string text
         // Pressing this key is a click on the button.
         property string key
-        property bool checked: false
-        property int fontSize: 12
-        readonly property alias hovered: area.containsMouse
-        signal clicked()
 
-        implicitWidth: Math.max(32, label.implicitWidth + 20)
+        implicitWidth: Math.max(32, implicitContentWidth + 20)
         implicitHeight: 30
-        radius: 4
-        color: checked ? Qt.rgba(0.31, 0.76, 0.97, 0.18) : area.containsMouse ? Theme.card : "transparent"
-        border.color: checked ? Theme.accent : "transparent"
+        focusPolicy: Qt.TabFocus
+        font.pixelSize: 12
+        font.bold: checked
 
-        Text {
-            id: label
-            anchors.centerIn: parent
+        background: Rectangle {
+            radius: 4
+            color: button.checked ? Qt.rgba(0.31, 0.76, 0.97, 0.18) : button.hovered ? Theme.card : "transparent"
+            border.color: button.visualFocus ? Theme.text : button.checked ? Theme.accent : "transparent"
+            border.width: button.visualFocus ? 2 : 1
+        }
+        contentItem: Text {
             text: button.text
             color: button.checked ? Theme.accent : Theme.text
-            font.pixelSize: button.fontSize
-            font.bold: button.checked
+            font: button.font
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
         }
-        MouseArea {
-            id: area
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onPressed: root.forceActiveFocus()
-            onClicked: button.clicked()
-        }
+
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        // After a click the map has the keyboard, not the button.
+        TapHandler { onPressedChanged: if (pressed) root.forceActiveFocus() }
         Shortcut {
             sequence: button.key
             autoRepeat: false
@@ -616,32 +612,30 @@ Item {
 
     component HistoryButton: MapButton {
         id: historyButton
-        property string name
         property string editText
-        property bool mirrored: false
+        property bool flipped: false
 
         opacity: enabled ? 1 : 0.35
-        Accessible.role: Accessible.Button
-        Accessible.name: name
-        Accessible.description: editText
-        Accessible.onPressAction: clicked()
+        Accessible.name: editText ? ToolTip.text : text
         ToolTip.visible: hovered && enabled
         ToolTip.delay: 500
-        ToolTip.text: qsTr("%1: %2").arg(name).arg(editText)
+        ToolTip.text: qsTr("%1: %2").arg(text).arg(editText)
 
-        Shape {
-            anchors.centerIn: parent
-            width: 16
-            height: 16
-            preferredRendererType: Shape.CurveRenderer
-            transform: Scale { origin.x: 8; xScale: historyButton.mirrored ? -1 : 1 }
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: Theme.text
-                strokeWidth: 1.8
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-                PathSvg { path: "M 5.5 2.5 L 2 6 L 5.5 9.5 M 2 6 H 10 A 3.75 3.75 0 0 1 10 13.5 H 6" }
+        contentItem: Item {
+            Shape {
+                anchors.centerIn: parent
+                width: 16
+                height: 16
+                preferredRendererType: Shape.CurveRenderer
+                transform: Scale { origin.x: 8; xScale: historyButton.flipped ? -1 : 1 }
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: Theme.text
+                    strokeWidth: 1.8
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+                    PathSvg { path: "M 5.5 2.5 L 2 6 L 5.5 9.5 M 2 6 H 10 A 3.75 3.75 0 0 1 10 13.5 H 6" }
+                }
             }
         }
     }
@@ -687,16 +681,16 @@ Item {
             }
             HistoryButton {
                 objectName: "undoButton"
-                name: qsTr("Undo")
+                text: qsTr("Undo")
                 editText: Gcs.history.undoText
                 enabled: Gcs.history.canUndo
                 onClicked: Gcs.undo()
             }
             HistoryButton {
                 objectName: "redoButton"
-                name: qsTr("Redo")
+                text: qsTr("Redo")
                 editText: Gcs.history.redoText
-                mirrored: true
+                flipped: true
                 enabled: Gcs.history.canRedo
                 onClicked: Gcs.redo()
             }
@@ -717,14 +711,14 @@ Item {
                 text: "+"
                 key: "+"
                 width: 64
-                fontSize: 20
+                font.pixelSize: 20
                 onClicked: proj.zoomAround(root.width / 2, root.height / 2, 0.5)
             }
             MapButton {
                 text: "−"
                 key: "-"
                 width: 64
-                fontSize: 20
+                font.pixelSize: 20
                 onClicked: proj.zoomAround(root.width / 2, root.height / 2, -0.5)
             }
             MapButton { text: qsTr("Center"); key: "C"; width: 64; onClicked: root.centerOnVehicle() }

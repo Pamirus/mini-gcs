@@ -50,6 +50,7 @@ private slots:
     void pickedWaypointComesIntoSight();
     void dragARowInTheList();
     void listScrollsUnderTheHeldRow();
+    void tabWalksOverTheMap();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
@@ -764,6 +765,25 @@ void TestUi::listScrollsUnderTheHeldRow()
     QCOMPARE(mission->waypoints().last(), before.at(1));
     QTest::qWait(50);
     QCOMPARE(handleOf(card), place);
+}
+
+void TestUi::tabWalksOverTheMap()
+{
+    const auto focused = [this] { return m_window->activeFocusItem()->property("text").toString(); };
+    QStringList reached;
+    do {
+        press(Qt::Key_Tab);
+        reached.append(focused());
+    } while (focused() != QStringLiteral("Follow") && reached.size() < 30);
+    const QString order = reached.join(QLatin1Char(' '));
+    QVERIFY2(order.endsWith(QStringLiteral("Pan Waypoint Survey area Geofence + − Center Follow")), qPrintable(order));
+
+    // The button keeps the keyboard, so that Space can be pressed again.
+    for (const bool follow : {true, false}) {
+        press(Qt::Key_Space);
+        QCOMPARE(m_map->property("followVehicle").toBool(), follow);
+        QCOMPARE(focused(), QStringLiteral("Follow"));
+    }
 }
 
 QTEST_MAIN(TestUi)
