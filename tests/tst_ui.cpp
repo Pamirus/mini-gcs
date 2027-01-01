@@ -3,8 +3,11 @@
 #include "MapProjection.h"
 #include "MissionFile.h"
 #include "MissionModel.h"
+#include "TelemetryRecorder.h"
+#include "TelemetryReplayer.h"
 
 #include <QAccessible>
+#include <QDataStream>
 #include <QMimeData>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
@@ -12,6 +15,7 @@
 #include <QQuickWindow>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTemporaryFile>
 #include <QTest>
 #include <QtQml/QQmlExtensionPlugin>
 
@@ -54,6 +58,7 @@ private slots:
     void tabWalksOverTheMap();
     void screenReaderPressesTheButtonsOnTheMap();
     void screenReaderChangesAnAltitude();
+    void keysAndScreenReaderMoveTheReplay();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
@@ -88,6 +93,11 @@ static QQuickItem *findItem(const QQuickItem *parent, const std::function<bool(Q
             return found;
     }
     return nullptr;
+}
+
+static QQuickItem *findByType(const QQuickItem *parent, const char *type)
+{
+    return findItem(parent, [type](const QQuickItem *item) { return item->inherits(type); });
 }
 
 // What a screen reader calls the item. Without a name of its own, a button is called by its text.
@@ -175,13 +185,13 @@ QQuickItem *TestUi::rowInTheList(int index) const
 
 QQuickItem *TestUi::altitudeBox() const
 {
-    return findItem(missionList(), [](const QQuickItem *item) { return item->inherits("QQuickSpinBox"); });
+    return findByType(missionList(), "QQuickSpinBox");
 }
 
 // The first box in the window while the mission is empty.
 QQuickItem *TestUi::defaultAltitudeBox() const
 {
-    return findItem(m_window->contentItem(), [](const QQuickItem *item) { return item->inherits("QQuickSpinBox"); });
+    return findByType(m_window->contentItem(), "QQuickSpinBox");
 }
 
 QPoint TestUi::centerOf(const QQuickItem *item) const
@@ -852,6 +862,32 @@ void TestUi::screenReaderChangesAnAltitude()
     // The keyboard goes to the field in the box.
     QCOMPARE(nameOf(altitudeBox()), QStringLiteral("Altitude of waypoint 1 (m)"));
     QCOMPARE(nameOf(altitudeBox()->property("contentItem").value<QQuickItem *>()), nameOf(altitudeBox()));
+}
+
+void TestUi::keysAndScreenReaderMoveTheReplay()
+{
+    // A log of one minute.
+    QTemporaryFile log;
+    QVERIFY(log.open());
+    log.write(telemetrylog::kMagic, telemetrylog::kMagicSize);
+    QDataStream stream(&log);
+    stream.setVersion(telemetrylog::kStreamVersion);
+    stream << qint64(0) << QByteArray() << qint64(60000) << QByteArray();
+    log.close();
+    QVERIFY(m_core->openReplay(log.fileName()));
+    m_core->replay()->pause();
+    m_core->replay()->seek(0);
+
+    QQuickItem *slider = findByType(m_window->contentItem(), "QQuickSlider");
+    QVERIFY(slider);
+    slider->forceActiveFocus();
+    press(Qt::Key_Right);
+    press(Qt::Key_Right);
+    QCOMPARE(m_core->replay()->position(), 10000.0);
+    QVERIFY(act(slider, QAccessibleActionInterface::increaseAction()));
+    QCOMPARE(m_core->replay()->position(), 15000.0);
+    QVERIFY(act(slider, QAccessibleActionInterface::decreaseAction()));
+    QCOMPARE(m_core->replay()->position(), 10000.0);
 }
 
 QTEST_MAIN(TestUi)

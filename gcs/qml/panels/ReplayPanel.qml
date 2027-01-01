@@ -131,12 +131,23 @@ Item {
                 }
             }
 
+            // In seconds.
             Slider {
                 Layout.fillWidth: true
                 from: 0
-                to: Math.max(1, root.replay.duration)
-                value: root.replay.position
-                onMoved: root.replay.seek(value)
+                to: Math.max(1, root.replay.duration / 1000)
+                value: root.replay.position / 1000
+                stepSize: 5
+                onMoved: root.replay.seek(value * 1000)
+                Accessible.name: qsTr("Position")
+                Accessible.onIncreaseAction: {
+                    increase()
+                    moved()
+                }
+                Accessible.onDecreaseAction: {
+                    decrease()
+                    moved()
+                }
             }
 
             SectionLabel { text: qsTr("Altitude / battery") }
