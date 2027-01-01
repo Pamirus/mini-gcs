@@ -42,6 +42,7 @@ private slots:
     void openedMissionIsVisible();
     void dropAFile();
     void clickInTheListSelectsAWaypoint();
+    void pickedWaypointComesIntoSight();
     void dragARowInTheList();
     void listScrollsUnderTheHeldRow();
 
@@ -490,6 +491,44 @@ void TestUi::clickInTheListSelectsAWaypoint()
     click(3, deleteButton);
     QCOMPARE(mission->count(), 3);
     QCOMPARE(selectedIn(m_map), 1);
+}
+
+void TestUi::pickedWaypointComesIntoSight()
+{
+    MissionModel *mission = m_core->mission();
+    for (int i = 0; i < 40; ++i)
+        mission->append(39.919 + i % 10 * 0.0004, 32.852 + i / 10 * 0.001);
+    mission->setPosition(3, 41.02, 28.96);
+    const auto click = [this](QPoint position) { QTest::mouseClick(m_window, Qt::LeftButton, {}, position); };
+    const auto place = [](const QQuickItem *item) { return item->mapRectToScene(item->boundingRect()); };
+    const auto inTheList = [&](int index) {
+        const QQuickItem *row = rowInTheList(index);
+        return row && place(missionList()).contains(place(row));
+    };
+
+    click(onMap(mission->waypoints().last()));
+    QTRY_VERIFY(inTheList(39));
+    click(onMap(mission->waypoints().at(1)));
+    QTRY_VERIFY(inTheList(1));
+
+    // The map stays where it is while the waypoint is on it, or while it follows the vehicle.
+    const auto position = [&](int index) { return onMap(mission->waypoints().at(index)); };
+    const QPoint before = position(1);
+    click(centerOf(rowInTheList(1)));
+    QCOMPARE(position(1), before);
+    m_map->setProperty("followVehicle", true);
+    click(handleOf(rowInTheList(3)));
+    QCOMPARE(position(1), before);
+    m_map->setProperty("followVehicle", false);
+    click(handleOf(rowInTheList(3)));
+    QCOMPARE(position(3), place(m_map).center().toPoint());
+
+    // A marker at the edge must not run away from the mouse.
+    const QPoint edge = place(m_map).topLeft().toPoint() + QPoint(20, 300);
+    m_projection->panBy(edge.x() - position(3).x(), edge.y() - position(3).y());
+    click(edge);
+    QCOMPARE(selectedIn(m_map), 3);
+    QCOMPARE(position(3), edge);
 }
 
 void TestUi::dragARowInTheList()

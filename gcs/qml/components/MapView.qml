@@ -72,7 +72,7 @@ Item {
         const index = onLeg ? leg.index : Gcs.mission.count
         const c = onLeg ? proj.toCoordinate(leg.position.x, leg.position.y) : proj.toCoordinate(x, y)
         Gcs.mission.insert(index, c.latitude, c.longitude)
-        selection.pick(index)
+        selection.pick(index, root)
     }
 
     function handleClick(x, y) {
@@ -92,6 +92,9 @@ Item {
             proj.centerOn(vehicle.latitude, vehicle.longitude)
     }
 
+    // The panels cover the edges of the map.
+    readonly property real margin: 70
+
     function showMission() {
         const points = [...Gcs.mission.path, ...Gcs.surveyArea.path, ...Gcs.geofence.path]
         if (points.length === 0)
@@ -99,7 +102,18 @@ Item {
         // Otherwise the next position of the vehicle takes the map away again.
         followVehicle = false
         centeredOnce = true
-        proj.fitPath(points, 70)
+        proj.fitPath(points, margin)
+    }
+
+    // Moves the map only when it has to, and not when it follows the vehicle.
+    function showWaypoint(index) {
+        const waypoint = Gcs.mission.path[index]
+        const position = proj.toScreen(waypoint.y, waypoint.x)
+        const toTheEdge = Math.min(position.x, position.y, width - position.x, height - position.y)
+        if (followVehicle || toTheEdge >= margin)
+            return
+        centeredOnce = true
+        proj.centerOn(waypoint.y, waypoint.x)
     }
 
     Rectangle {
@@ -244,6 +258,13 @@ Item {
     Connections {
         target: Gcs
         function onMissionOpened() { root.showMission() }
+    }
+    Connections {
+        target: root.selection
+        function onPicked(row, view) {
+            if (view !== root)
+                root.showWaypoint(row)
+        }
     }
     Connections {
         target: Gcs.mission
@@ -486,7 +507,7 @@ Item {
             DragArea {
                 onPressed: (mouse) => {
                     if (mouse.button === Qt.LeftButton)
-                        root.selection.pick(waypoint.index)
+                        root.selection.pick(waypoint.index, root)
                 }
                 onDragged: (c) => Gcs.mission.setPosition(waypoint.index, c.latitude, c.longitude)
                 onRemoveRequested: Gcs.mission.remove(waypoint.index)

@@ -26,7 +26,7 @@ ListView {
     property bool sliding: false
 
     function pickUp(row, y) {
-        selection.pick(row.index)
+        selection.pick(row.index, root)
         // A row that is partly hidden comes into sight, so that it doesn't push yet.
         grabY = y - Math.max(0, Math.min(row.y - contentY, height - rowHeight))
         pointerY = y
@@ -55,6 +55,11 @@ ListView {
     model: Gcs.mission
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar {}
+
+    Connections {
+        target: root.selection
+        function onPicked(row) { root.positionViewAtIndex(row, ListView.Contain) }
+    }
 
     // A row that is pushed against the top or the bottom scrolls the list, faster when the pointer is farther away.
     // One row per frame is the limit: after a jump the view would build new rows and lose the one in the hand.
@@ -106,7 +111,7 @@ ListView {
 
             TapHandler {
                 longPressThreshold: 0
-                onTapped: root.selection.pick(row.index)
+                onTapped: root.selection.pick(row.index, root)
             }
 
             RowLayout {
@@ -157,7 +162,7 @@ ListView {
                     implicitHeight: 34
                     font.pixelSize: 11
                     onValueModified: Gcs.mission.setAltitude(row.index, value)
-                    onTapped: root.selection.pick(row.index)
+                    onTapped: root.selection.pick(row.index, root)
                 }
                 ToolButton {
                     text: "✕"
