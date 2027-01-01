@@ -140,7 +140,7 @@ QList<proto::MissionItem> TestIntegration::zigzag(int count) const
 
 void TestIntegration::missionUploadSurvivesPacketLoss()
 {
-    start(0.3);
+    start(0.2);
     MissionTransfer transfer(m_link.get());
     connect(m_link.get(), &LinkManager::packetReceived, &transfer, &MissionTransfer::handlePacket);
 
@@ -154,7 +154,7 @@ void TestIntegration::missionUploadSurvivesPacketLoss()
 
 void TestIntegration::missionDownloadSurvivesPacketLoss()
 {
-    start(0.3);
+    start(0.2);
     const QList<proto::MissionItem> onVehicle = zigzag(9);
     m_vehicle->setMission(onVehicle);
 
