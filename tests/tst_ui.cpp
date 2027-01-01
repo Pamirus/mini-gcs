@@ -4,6 +4,7 @@
 #include "MissionFile.h"
 #include "MissionModel.h"
 
+#include <QAccessible>
 #include <QMimeData>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
@@ -51,6 +52,7 @@ private slots:
     void dragARowInTheList();
     void listScrollsUnderTheHeldRow();
     void tabWalksOverTheMap();
+    void screenReaderPressesTheButtonsOnTheMap();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
@@ -75,7 +77,7 @@ private:
     QQuickItem *m_map = nullptr;
 };
 
-static QQuickItem *findItem(const QQuickItem *parent, const std::function<bool(const QQuickItem *)> &matches)
+static QQuickItem *findItem(const QQuickItem *parent, const std::function<bool(QQuickItem *)> &matches)
 {
     const QList<QQuickItem *> children = parent->childItems();
     for (QQuickItem *child : children) {
@@ -85,6 +87,30 @@ static QQuickItem *findItem(const QQuickItem *parent, const std::function<bool(c
             return found;
     }
     return nullptr;
+}
+
+// What a screen reader calls the item. Without a name of its own, a button is called by its text.
+static QString nameOf(QQuickItem *item)
+{
+    const QAccessibleInterface *accessible = QAccessible::queryAccessibleInterface(item);
+    const QString name = accessible ? accessible->text(QAccessible::Name) : QString();
+    return name.isEmpty() ? item->property("text").toString() : name;
+}
+
+static QQuickItem *findByName(const QQuickItem *parent, const QString &name)
+{
+    return findItem(parent, [&name](QQuickItem *item) { return nameOf(item) == name; });
+}
+
+// What a screen reader does with a control instead of a click. It has to find the control first.
+static bool act(QQuickItem *control, const QString &action)
+{
+    QAccessibleInterface *accessible = control ? QAccessible::queryAccessibleInterface(control) : nullptr;
+    if (!accessible || accessible->parent()->indexOfChild(accessible) < 0
+        || !accessible->actionInterface()->actionNames().contains(action))
+        return false;
+    accessible->actionInterface()->doAction(action);
+    return true;
 }
 
 // The waypoint that the list or the map shows as selected.
@@ -783,6 +809,25 @@ void TestUi::tabWalksOverTheMap()
         press(Qt::Key_Space);
         QCOMPARE(m_map->property("followVehicle").toBool(), follow);
         QCOMPARE(focused(), QStringLiteral("Follow"));
+    }
+}
+
+void TestUi::screenReaderPressesTheButtonsOnTheMap()
+{
+    const double zoom = m_projection->zoomLevel();
+    QVERIFY(act(findByName(m_map, QStringLiteral("Zoom in")), QAccessibleActionInterface::pressAction()));
+    QCOMPARE(m_projection->zoomLevel(), zoom + 0.5);
+
+    for (const QString &action :
+         {QAccessibleActionInterface::pressAction(), QAccessibleActionInterface::toggleAction()}) {
+        QVERIFY(act(findByName(m_map, QStringLiteral("Waypoint")), action));
+        QCOMPARE(m_map->property("tool").toString(), QStringLiteral("waypoint"));
+        QVERIFY(act(findByName(m_map, QStringLiteral("Pan")), action));
+        QCOMPARE(m_map->property("tool").toString(), QStringLiteral("pan"));
+        for (const bool follow : {true, false}) {
+            QVERIFY(act(findByName(m_map, QStringLiteral("Follow the vehicle")), action));
+            QCOMPARE(m_map->property("followVehicle").toBool(), follow);
+        }
     }
 }
 

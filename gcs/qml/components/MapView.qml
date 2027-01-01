@@ -669,6 +669,11 @@ Item {
                     required property var modelData
                     text: modelData.label
                     key: modelData.key
+                    checkable: true
+                    autoExclusive: true
+                    Accessible.role: Accessible.RadioButton
+                    // Older versions of Qt only make it look checked.
+                    Accessible.onToggleAction: clicked()
                     checked: root.tool === modelData.tool
                     onClicked: root.tool = modelData.tool
                 }
@@ -709,6 +714,7 @@ Item {
             spacing: 2
             MapButton {
                 text: "+"
+                Accessible.name: qsTr("Zoom in")
                 key: "+"
                 width: 64
                 font.pixelSize: 20
@@ -716,16 +722,26 @@ Item {
             }
             MapButton {
                 text: "−"
+                Accessible.name: qsTr("Zoom out")
                 key: "-"
                 width: 64
                 font.pixelSize: 20
                 onClicked: proj.zoomAround(root.width / 2, root.height / 2, -0.5)
             }
-            MapButton { text: qsTr("Center"); key: "C"; width: 64; onClicked: root.centerOnVehicle() }
+            MapButton {
+                text: qsTr("Center")
+                Accessible.name: qsTr("Center on the vehicle")
+                key: "C"
+                width: 64
+                onClicked: root.centerOnVehicle()
+            }
             MapButton {
                 text: qsTr("Follow")
+                Accessible.name: qsTr("Follow the vehicle")
                 key: "F"
                 width: 64
+                checkable: true
+                Accessible.onToggleAction: clicked()
                 checked: root.followVehicle
                 onClicked: {
                     root.followVehicle = !root.followVehicle
