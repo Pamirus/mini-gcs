@@ -26,6 +26,7 @@ ListView {
     property bool sliding: false
 
     function pickUp(row, y) {
+        row.forceActiveFocus()
         selection.pick(row.index, root)
         // A row that is partly hidden comes into sight, so that it doesn't push yet.
         grabY = y - Math.max(0, Math.min(row.y - contentY, height - rowHeight))
@@ -55,6 +56,9 @@ ListView {
     model: Gcs.mission
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar {}
+
+    Keys.onUpPressed: selection.step(-1)
+    Keys.onDownPressed: selection.step(1)
 
     Connections {
         target: root.selection
@@ -111,7 +115,10 @@ ListView {
 
             TapHandler {
                 longPressThreshold: 0
-                onTapped: root.selection.pick(row.index, root)
+                onTapped: {
+                    row.forceActiveFocus()
+                    root.selection.pick(row.index, root)
+                }
             }
 
             RowLayout {

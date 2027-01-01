@@ -41,6 +41,29 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
 
+        // The keys that the control with the focus has no use for.
+        Keys.onPressed: (event) => {
+            switch (event.key) {
+            case Qt.Key_PageUp:
+                waypointSelection.step(-1)
+                break
+            case Qt.Key_PageDown:
+                waypointSelection.step(1)
+                break
+            case Qt.Key_Delete:
+            case Qt.Key_Backspace:
+                waypointSelection.removeSelected()
+                break
+            case Qt.Key_Escape:
+                map.tool = "pan"
+                waypointSelection.clear()
+                break
+            default:
+                return
+            }
+            event.accepted = true
+        }
+
         Rectangle {
             Layout.preferredWidth: 370
             Layout.fillHeight: true

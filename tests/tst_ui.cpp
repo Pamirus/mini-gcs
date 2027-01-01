@@ -36,6 +36,7 @@ private slots:
     void keysPressTheButtonsOnTheMap();
     void arrowKeysMoveTheSelectedWaypoint();
     void clickOnTheMapTakesTheKeyboard();
+    void keysSelectAndDeleteAWaypoint();
     void buttonsAreAboveTheMarkers();
     void undoButtonsAndKeys();
     void deleteOnTheMapCanBeUndone();
@@ -374,6 +375,62 @@ void TestUi::clickOnTheMapTakesTheKeyboard()
         QTest::mouseClick(m_window, Qt::LeftButton, {}, place);
         QVERIFY(m_map->hasActiveFocus());
     }
+}
+
+void TestUi::keysSelectAndDeleteAWaypoint()
+{
+    MissionModel *mission = m_core->mission();
+    for (const double latitude : {39.9205, 39.9215, 39.9225, 39.9235})
+        mission->append(latitude, 32.8535);
+    const QList<MissionModel::Waypoint> before = mission->waypoints();
+    QTRY_VERIFY(rowInTheList(3));
+
+    press(Qt::Key_PageDown);
+    press(Qt::Key_PageDown);
+    QCOMPARE(selectedIn(m_map), 1);
+    press(Qt::Key_PageUp);
+    press(Qt::Key_PageUp);
+    QCOMPARE(selectedIn(m_map), 0);
+
+    // In the list the arrow keys go from row to row, on the map they move the waypoint.
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, handleOf(rowInTheList(0)));
+    press(Qt::Key_Down);
+    QCOMPARE(selectedIn(m_map), 1);
+    m_map->forceActiveFocus();
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, centerOf(rowInTheList(3)));
+    press(Qt::Key_Up);
+    QCOMPARE(selectedIn(m_map), 2);
+    QVERIFY(mission->waypoints() == before);
+
+    press(Qt::Key_Backspace);
+    QVERIFY(mission->waypoints() == QList({before.at(0), before.at(1), before.at(3)}));
+    QCOMPARE(selectedIn(m_map), -1);
+    press(Qt::Key_Delete);
+    QCOMPARE(mission->count(), 3);
+
+    // The keys go on with the neighbours of the deleted waypoint.
+    press(Qt::Key_Down);
+    QCOMPARE(selectedIn(m_map), 2);
+    press(Qt::Key_Delete);
+    press(Qt::Key_Up);
+    QCOMPARE(selectedIn(m_map), 1);
+    press(Qt::Key_Up);
+    press(Qt::Key_Delete);
+    press(Qt::Key_Down);
+    QCOMPARE(selectedIn(m_map), 0);
+    QVERIFY(mission->waypoints() == QList({before.at(1)}));
+
+    // A number field keeps its keys.
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, centerOf(altitudeBox()));
+    QCOMPARE(selectedIn(m_map), 0);
+    press(Qt::Key_Backspace);
+    press(Qt::Key_Delete);
+    QCOMPARE(mission->count(), 1);
+
+    m_map->setProperty("tool", QStringLiteral("waypoint"));
+    press(Qt::Key_Escape);
+    QCOMPARE(selectedIn(m_map), -1);
+    QCOMPARE(m_map->property("tool").toString(), QStringLiteral("pan"));
 }
 
 void TestUi::buttonsAreAboveTheMarkers()
