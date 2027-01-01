@@ -82,6 +82,7 @@ Item {
             implicitWidth: 130
             implicitHeight: 36
             font.pixelSize: 12
+            Accessible.name: qsTr("%1 (%2)").arg(labeled.label).arg(labeled.unit)
         }
         Text {
             text: labeled.unit

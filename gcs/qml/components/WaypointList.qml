@@ -168,6 +168,7 @@ ListView {
                     implicitWidth: 112
                     implicitHeight: 34
                     font.pixelSize: 11
+                    Accessible.name: qsTr("Altitude of waypoint %1 (m)").arg(row.index + 1)
                     onValueModified: Gcs.mission.setAltitude(row.index, value)
                     onTapped: root.selection.pick(row.index, root)
                 }

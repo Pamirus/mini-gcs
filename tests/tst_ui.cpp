@@ -53,6 +53,7 @@ private slots:
     void listScrollsUnderTheHeldRow();
     void tabWalksOverTheMap();
     void screenReaderPressesTheButtonsOnTheMap();
+    void screenReaderChangesAnAltitude();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
@@ -833,6 +834,24 @@ void TestUi::screenReaderPressesTheButtonsOnTheMap()
             QCOMPARE(m_map->property("followVehicle").toBool(), follow);
         }
     }
+}
+
+void TestUi::screenReaderChangesAnAltitude()
+{
+    MissionModel *mission = m_core->mission();
+    mission->append(39.9215, 32.8535);
+    QTRY_VERIFY(altitudeBox());
+
+    QVERIFY(act(altitudeBox(), QAccessibleActionInterface::increaseAction()));
+    QCOMPARE(mission->waypoints().first().altitude, 55.0);
+    QVERIFY(act(altitudeBox(), QAccessibleActionInterface::decreaseAction()));
+    QCOMPARE(mission->waypoints().first().altitude, 50.0);
+    press(QKeySequence::Undo);
+    QCOMPARE(mission->waypoints().first().altitude, 55.0);
+
+    // The keyboard goes to the field in the box.
+    QCOMPARE(nameOf(altitudeBox()), QStringLiteral("Altitude of waypoint 1 (m)"));
+    QCOMPARE(nameOf(altitudeBox()->property("contentItem").value<QQuickItem *>()), nameOf(altitudeBox()));
 }
 
 QTEST_MAIN(TestUi)

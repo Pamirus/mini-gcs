@@ -31,6 +31,7 @@ ColumnLayout {
             implicitWidth: 120
             implicitHeight: 36
             font.pixelSize: 12
+            Accessible.name: qsTr("Takeoff altitude (m)")
         }
     }
 
