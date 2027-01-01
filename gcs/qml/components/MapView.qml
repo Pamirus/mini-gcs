@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Shapes
 import MiniGcs
 
-Item {
+Control {
     id: root
 
     required property WaypointSelection selection
@@ -20,6 +20,9 @@ Item {
                                                   : ({lat: 39.9208, lon: 32.8541})
 
     clip: true
+    focusPolicy: Qt.TabFocus
+    Accessible.role: Accessible.Grouping
+    Accessible.name: qsTr("Map")
 
     MapProjection {
         id: proj
@@ -823,5 +826,14 @@ Item {
                 }
             }
         }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        z: 6
+        visible: root.visualFocus
+        color: "transparent"
+        border.color: Theme.accent
+        border.width: 2
     }
 }

@@ -810,6 +810,10 @@ void TestUi::tabWalksOverTheMap()
         QCOMPARE(m_map->property("followVehicle").toBool(), follow);
         QCOMPARE(focused(), QStringLiteral("Follow"));
     }
+
+    for (int i = 0; i < 8; ++i)
+        press(Qt::Key_Backtab, Qt::ShiftModifier);
+    QVERIFY(m_map->hasActiveFocus());
 }
 
 void TestUi::screenReaderPressesTheButtonsOnTheMap()
