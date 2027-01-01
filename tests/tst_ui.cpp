@@ -33,6 +33,7 @@ private slots:
     void clickOnALegAddsAWaypointThere();
     void clickOnTheMapSelectsAWaypoint();
     void clickDoesNotMoveAWaypoint();
+    void keysPressTheButtonsOnTheMap();
     void buttonsAreAboveTheMarkers();
     void undoButtonsAndKeys();
     void deleteOnTheMapCanBeUndone();
@@ -53,12 +54,14 @@ private:
     QQuickItem *rowInTheList(int index) const;
     QPoint handleOf(const QQuickItem *row) const { return row->mapToScene({12, row->height() / 2}).toPoint(); }
     QQuickItem *altitudeBox() const;
+    QQuickItem *defaultAltitudeBox() const;
     QPoint centerOf(const QQuickItem *item) const;
     QPoint plusOf(const QQuickItem *box) const { return centerOf(box) + QPoint(int(box->width() * 0.43), 0); }
     void type(const QString &text);
     void drag(QPoint from, QPoint by);
     void acceptDialog(QObject *dialog);
     void press(QKeySequence::StandardKey key) { QTest::keySequence(m_window, QKeySequence(key)); }
+    void press(Qt::Key key, Qt::KeyboardModifiers modifiers = {}) { QTest::keyClick(m_window, key, modifiers); }
 
     std::unique_ptr<GcsCore> m_core;
     std::unique_ptr<QQmlApplicationEngine> m_engine;
@@ -141,6 +144,12 @@ QQuickItem *TestUi::rowInTheList(int index) const
 QQuickItem *TestUi::altitudeBox() const
 {
     return findItem(missionList(), [](const QQuickItem *item) { return item->inherits("QQuickSpinBox"); });
+}
+
+// The first box in the window while the mission is empty.
+QQuickItem *TestUi::defaultAltitudeBox() const
+{
+    return findItem(m_window->contentItem(), [](const QQuickItem *item) { return item->inherits("QQuickSpinBox"); });
 }
 
 QPoint TestUi::centerOf(const QQuickItem *item) const
@@ -279,6 +288,34 @@ void TestUi::clickDoesNotMoveAWaypoint()
     drag(onMap(before) + QPoint(9, 0), {2, 2});
     QVERIFY(mission->waypoints().first() == before);
     QCOMPARE(m_core->history()->count(), 1);
+}
+
+void TestUi::keysPressTheButtonsOnTheMap()
+{
+    const auto tool = [this] { return m_map->property("tool").toString(); };
+    press(Qt::Key_W);
+    QCOMPARE(tool(), QStringLiteral("waypoint"));
+    press(Qt::Key_S);
+    QCOMPARE(tool(), QStringLiteral("survey"));
+    press(Qt::Key_G);
+    QCOMPARE(tool(), QStringLiteral("fence"));
+    press(Qt::Key_P);
+    QCOMPARE(tool(), QStringLiteral("pan"));
+
+    const double zoom = m_projection->zoomLevel();
+    press(Qt::Key_Plus);
+    QCOMPARE(m_projection->zoomLevel(), zoom + 0.5);
+    press(Qt::Key_Minus);
+    QCOMPARE(m_projection->zoomLevel(), zoom);
+    press(Qt::Key_F);
+    QVERIFY(m_map->property("followVehicle").toBool());
+
+    // A number field keeps its keys.
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, centerOf(defaultAltitudeBox()));
+    press(Qt::Key_W);
+    press(Qt::Key_Minus);
+    QCOMPARE(tool(), QStringLiteral("pan"));
+    QCOMPARE(m_projection->zoomLevel(), zoom);
 }
 
 void TestUi::buttonsAreAboveTheMarkers()

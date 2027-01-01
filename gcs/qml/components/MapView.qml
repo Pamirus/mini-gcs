@@ -555,6 +555,8 @@ Item {
     component MapButton: Rectangle {
         id: button
         property string text
+        // Pressing this key is a click on the button.
+        property string key
         property bool checked: false
         property int fontSize: 12
         readonly property alias hovered: area.containsMouse
@@ -580,6 +582,11 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: button.clicked()
+        }
+        Shortcut {
+            sequence: button.key
+            autoRepeat: false
+            onActivated: button.clicked()
         }
     }
 
@@ -635,14 +642,15 @@ Item {
             spacing: 2
             Repeater {
                 model: [
-                    {tool: "pan", label: qsTr("Pan")},
-                    {tool: "waypoint", label: qsTr("Waypoint")},
-                    {tool: "survey", label: qsTr("Survey area")},
-                    {tool: "fence", label: qsTr("Geofence")},
+                    {tool: "pan", label: qsTr("Pan"), key: "P"},
+                    {tool: "waypoint", label: qsTr("Waypoint"), key: "W"},
+                    {tool: "survey", label: qsTr("Survey area"), key: "S"},
+                    {tool: "fence", label: qsTr("Geofence"), key: "G"},
                 ]
                 delegate: MapButton {
                     required property var modelData
                     text: modelData.label
+                    key: modelData.key
                     checked: root.tool === modelData.tool
                     onClicked: root.tool = modelData.tool
                 }
@@ -683,19 +691,22 @@ Item {
             spacing: 2
             MapButton {
                 text: "+"
+                key: "+"
                 width: 64
                 fontSize: 20
                 onClicked: proj.zoomAround(root.width / 2, root.height / 2, 0.5)
             }
             MapButton {
                 text: "−"
+                key: "-"
                 width: 64
                 fontSize: 20
                 onClicked: proj.zoomAround(root.width / 2, root.height / 2, -0.5)
             }
-            MapButton { text: qsTr("Center"); width: 64; onClicked: root.centerOnVehicle() }
+            MapButton { text: qsTr("Center"); key: "C"; width: 64; onClicked: root.centerOnVehicle() }
             MapButton {
                 text: qsTr("Follow")
+                key: "F"
                 width: 64
                 checked: root.followVehicle
                 onClicked: {
