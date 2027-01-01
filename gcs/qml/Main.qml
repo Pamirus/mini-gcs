@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -65,9 +67,17 @@ ApplicationWindow {
         }
 
         Rectangle {
+            id: panels
             Layout.preferredWidth: 370
             Layout.fillHeight: true
             color: Theme.panel
+
+            // Without a width of its own a tab can be outside of the bar for a moment while the window is built.
+            // Qt would hide it from screen readers then, and never show it again.
+            component Tab: TabButton {
+                width: (panels.Layout.preferredWidth - 2 * tabs.spacing) / 3
+                Accessible.onPressAction: checked = true
+            }
 
             ColumnLayout {
                 anchors.fill: parent
@@ -76,9 +86,9 @@ ApplicationWindow {
                 TabBar {
                     id: tabs
                     Layout.fillWidth: true
-                    TabButton { text: qsTr("Mission") }
-                    TabButton { text: qsTr("Replay") }
-                    TabButton { text: qsTr("Events") }
+                    Tab { text: qsTr("Mission") }
+                    Tab { text: qsTr("Replay") }
+                    Tab { text: qsTr("Events") }
                 }
 
                 StackLayout {

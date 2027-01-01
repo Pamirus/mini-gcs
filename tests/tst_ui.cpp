@@ -58,6 +58,7 @@ private slots:
     void tabWalksOverTheMap();
     void screenReaderPressesTheButtonsOnTheMap();
     void screenReaderChangesAnAltitude();
+    void screenReaderOpensATab();
     void keysAndScreenReaderMoveTheReplay();
 
 private:
@@ -862,6 +863,17 @@ void TestUi::screenReaderChangesAnAltitude()
     // The keyboard goes to the field in the box.
     QCOMPARE(nameOf(altitudeBox()), QStringLiteral("Altitude of waypoint 1 (m)"));
     QCOMPARE(nameOf(altitudeBox()->property("contentItem").value<QQuickItem *>()), nameOf(altitudeBox()));
+}
+
+void TestUi::screenReaderOpensATab()
+{
+    const QQuickItem *bar = findByType(m_window->contentItem(), "QQuickTabBar");
+    QVERIFY(bar);
+    int index = 0;
+    for (const char *name : {"Mission", "Replay", "Events"}) {
+        QVERIFY2(act(findByName(bar, QLatin1String(name)), QAccessibleActionInterface::pressAction()), name);
+        QCOMPARE(bar->property("currentIndex").toInt(), index++);
+    }
 }
 
 void TestUi::keysAndScreenReaderMoveTheReplay()
