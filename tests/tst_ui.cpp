@@ -437,11 +437,16 @@ void TestUi::keysSelectAndDeleteAWaypoint()
 void TestUi::listOfShortcuts()
 {
     const auto *list = m_window->findChild<QObject *>(QStringLiteral("shortcutList"));
-    QVERIFY(list);
+    const auto *button = m_window->findChild<QQuickItem *>(QStringLiteral("shortcutsButton"));
+    QVERIFY(list && button);
     press(Qt::Key_Question);
     QTRY_VERIFY(list->property("opened").toBool());
     press(Qt::Key_W);
     QCOMPARE(m_map->property("tool").toString(), QStringLiteral("pan"));
+    press(Qt::Key_Escape);
+    QTRY_VERIFY(!list->property("visible").toBool());
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, centerOf(button));
+    QTRY_VERIFY(list->property("opened").toBool());
 
     // Every key of a button on the map is in the list.
     QStringList keys;

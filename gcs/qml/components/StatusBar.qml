@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import MiniGcs
 
@@ -9,6 +10,8 @@ Rectangle {
 
     readonly property bool replay: Gcs.replay.active
     readonly property bool connected: Gcs.link.connected
+
+    signal shortcutsClicked()
 
     implicitHeight: 48
     color: Theme.panel
@@ -137,6 +140,19 @@ Rectangle {
             valueColor: Gcs.link.crcErrors > 0 ? Theme.warning : Theme.text
         }
         Metric { label: qsTr("UDP"); value: ":" + Gcs.link.localPort }
+
+        ToolButton {
+            objectName: "shortcutsButton"
+            text: "?"
+            implicitWidth: 32
+            implicitHeight: 32
+            focusPolicy: Qt.TabFocus
+            Accessible.name: qsTr("Keyboard shortcuts")
+            ToolTip.visible: hovered
+            ToolTip.delay: 500
+            ToolTip.text: qsTr("Keyboard shortcuts")
+            onClicked: root.shortcutsClicked()
+        }
     }
 
     Rectangle {

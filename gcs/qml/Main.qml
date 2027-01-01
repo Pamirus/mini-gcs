@@ -20,7 +20,7 @@ ApplicationWindow {
     Material.primary: Theme.panel
     Material.background: Theme.panel
 
-    header: StatusBar {}
+    header: StatusBar { onShortcutsClicked: shortcutList.open() }
 
     Shortcut {
         sequences: [StandardKey.Undo]
@@ -195,6 +195,7 @@ ApplicationWindow {
     }
 
     ShortcutList {
+        id: shortcutList
         objectName: "shortcutList"
     }
 
