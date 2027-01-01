@@ -37,6 +37,7 @@ private slots:
     void arrowKeysMoveTheSelectedWaypoint();
     void clickOnTheMapTakesTheKeyboard();
     void keysSelectAndDeleteAWaypoint();
+    void listOfShortcuts();
     void buttonsAreAboveTheMarkers();
     void undoButtonsAndKeys();
     void deleteOnTheMapCanBeUndone();
@@ -431,6 +432,30 @@ void TestUi::keysSelectAndDeleteAWaypoint()
     press(Qt::Key_Escape);
     QCOMPARE(selectedIn(m_map), -1);
     QCOMPARE(m_map->property("tool").toString(), QStringLiteral("pan"));
+}
+
+void TestUi::listOfShortcuts()
+{
+    const auto *list = m_window->findChild<QObject *>(QStringLiteral("shortcutList"));
+    QVERIFY(list);
+    press(Qt::Key_Question);
+    QTRY_VERIFY(list->property("opened").toBool());
+    press(Qt::Key_W);
+    QCOMPARE(m_map->property("tool").toString(), QStringLiteral("pan"));
+
+    // Every key of a button on the map is in the list.
+    QStringList keys;
+    findItem(m_map, [&keys](const QQuickItem *item) {
+        const QString key = item->property("key").toString();
+        if (!key.isEmpty())
+            keys.append(key == QLatin1Char('-') ? QStringLiteral("−") : key);
+        return false;
+    });
+    QCOMPARE(keys.size(), 8);
+    const auto *content = list->property("contentItem").value<QQuickItem *>();
+    for (const QString &key : std::as_const(keys))
+        QVERIFY2(findItem(content, [&key](const QQuickItem *item) { return item->property("keys").toString() == key; }),
+                 qPrintable(key));
 }
 
 void TestUi::buttonsAreAboveTheMarkers()

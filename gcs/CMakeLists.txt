@@ -31,6 +31,7 @@ qt_add_qml_module(gcs_core
         qml/components/MapView.qml
         qml/components/NumberBox.qml
         qml/components/SectionLabel.qml
+        qml/components/ShortcutList.qml
         qml/components/SignalIndicator.qml
         qml/components/StatusBar.qml
         qml/components/TelemetryGrid.qml

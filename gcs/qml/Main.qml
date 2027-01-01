@@ -194,6 +194,10 @@ ApplicationWindow {
         }
     }
 
+    ShortcutList {
+        objectName: "shortcutList"
+    }
+
     Toast {
         id: toast
         x: map.x + (map.width - width) / 2
