@@ -1,6 +1,5 @@
 #include "MissionModel.h"
 
-#include "EditHistory.h"
 #include "MissionPlanner.h"
 
 #include <QPointF>
@@ -132,12 +131,12 @@ void MissionModel::insert(int index, double latitude, double longitude)
 
 void MissionModel::setPosition(int index, double latitude, double longitude)
 {
-    if (index < 0 || index >= count())
-        return;
-    Waypoint waypoint = m_waypoints.at(index);
-    waypoint.latitude = latitude;
-    waypoint.longitude = longitude;
-    change(index, waypoint, tr("move waypoint %1").arg(index + 1));
+    setPosition(index, {latitude, longitude}, EditHistory::Merge::WithinGesture);
+}
+
+void MissionModel::nudge(int index, double latitude, double longitude)
+{
+    setPosition(index, {latitude, longitude}, EditHistory::Merge::WithPrevious);
 }
 
 void MissionModel::setAltitude(int index, double altitude)
@@ -146,7 +145,7 @@ void MissionModel::setAltitude(int index, double altitude)
         return;
     Waypoint waypoint = m_waypoints.at(index);
     waypoint.altitude = altitude;
-    change(index, waypoint, tr("change altitude of waypoint %1").arg(index + 1));
+    change(index, waypoint, tr("change altitude of waypoint %1").arg(index + 1), EditHistory::Merge::WithinGesture);
 }
 
 void MissionModel::remove(int index)
@@ -184,15 +183,24 @@ double MissionModel::altitudeFor(int index, geo::Coordinate position) const
     return std::round(std::lerp(before.altitude, after.altitude, part));
 }
 
-void MissionModel::change(int row, const Waypoint &waypoint, const QString &editText)
+void MissionModel::setPosition(int row, geo::Coordinate position, EditHistory::Merge merge)
+{
+    if (row < 0 || row >= count())
+        return;
+    Waypoint waypoint = m_waypoints.at(row);
+    waypoint.latitude = position.lat;
+    waypoint.longitude = position.lon;
+    change(row, waypoint, tr("move waypoint %1").arg(row + 1), merge);
+}
+
+void MissionModel::change(int row, const Waypoint &waypoint, const QString &editText, EditHistory::Merge merge)
 {
     const Waypoint previous = m_waypoints.at(row);
     if (waypoint == previous)
         return;
     m_history->apply(editText,
                      [this, row, waypoint] { assignAt(row, waypoint); },
-                     [this, row, previous] { assignAt(row, previous); },
-                     EditHistory::Merge::WithinGesture);
+                     [this, row, previous] { assignAt(row, previous); }, merge);
 }
 
 void MissionModel::insertAt(int row, const Waypoint &waypoint)

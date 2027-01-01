@@ -12,12 +12,13 @@ private slots:
     void gestureIsOneStep();
     void separateGesturesStaySeparate();
     void differentPointsStaySeparate();
+    void seriesIsOneStep();
 
 private:
-    static void set(EditHistory &history, int &value, int next, const QString &text = QStringLiteral("set"))
+    static void set(EditHistory &history, int &value, int next, const QString &text = QStringLiteral("set"),
+                    EditHistory::Merge merge = EditHistory::Merge::WithinGesture)
     {
-        history.apply(text, [&value, next] { value = next; }, [&value, previous = value] { value = previous; },
-                      EditHistory::Merge::WithinGesture);
+        history.apply(text, [&value, next] { value = next; }, [&value, previous = value] { value = previous; }, merge);
     }
 };
 
@@ -106,6 +107,34 @@ void TestEditHistory::differentPointsStaySeparate()
     history.undo();
     QCOMPARE(first, 2);
     QCOMPARE(second, 1);
+}
+
+void TestEditHistory::seriesIsOneStep()
+{
+    EditHistory history;
+    int first = 0;
+    int second = 0;
+    const auto nudge = [&history](int &value, const QString &text) {
+        set(history, value, value + 1, text, EditHistory::Merge::WithPrevious);
+    };
+
+    // No other change belongs to the series, not even one of the same point.
+    set(history, first, 10, QStringLiteral("move waypoint 1"));
+    nudge(first, QStringLiteral("move waypoint 1"));
+    nudge(first, QStringLiteral("move waypoint 1"));
+    nudge(second, QStringLiteral("move waypoint 2"));
+    nudge(first, QStringLiteral("move waypoint 1"));
+    QCOMPARE(first, 13);
+    QCOMPARE(history.count(), 4);
+
+    history.undo();
+    QCOMPARE(first, 12);
+    history.undo();
+    QCOMPARE(second, 0);
+    history.undo();
+    QCOMPARE(first, 10);
+    history.redo();
+    QCOMPARE(first, 12);
 }
 
 QTEST_GUILESS_MAIN(TestEditHistory)

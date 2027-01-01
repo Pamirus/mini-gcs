@@ -1,5 +1,6 @@
 #pragma once
 
+#include "EditHistory.h"
 #include "geo/GeoUtils.h"
 
 #include <QAbstractListModel>
@@ -8,8 +9,6 @@
 #include <QtQml/qqmlregistration.h>
 
 #include <optional>
-
-class EditHistory;
 
 class MissionModel : public QAbstractListModel
 {
@@ -70,6 +69,8 @@ public:
     // Between two waypoints the new one gets an altitude between theirs, elsewhere the default altitude.
     Q_INVOKABLE void insert(int index, double latitude, double longitude);
     Q_INVOKABLE void setPosition(int index, double latitude, double longitude);
+    // Like setPosition, but nudges that follow each other are one step to undo.
+    Q_INVOKABLE void nudge(int index, double latitude, double longitude);
     Q_INVOKABLE void setAltitude(int index, double altitude);
     Q_INVOKABLE void remove(int index);
     Q_INVOKABLE void move(int from, int to);
@@ -84,7 +85,8 @@ signals:
 
 private:
     double altitudeFor(int index, geo::Coordinate position) const;
-    void change(int row, const Waypoint &waypoint, const QString &editText);
+    void setPosition(int row, geo::Coordinate position, EditHistory::Merge merge);
+    void change(int row, const Waypoint &waypoint, const QString &editText, EditHistory::Merge merge);
 
     void insertAt(int row, const Waypoint &waypoint);
     void removeAt(int row);

@@ -45,7 +45,8 @@ EditHistory::EditHistory(QObject *parent)
 
 void EditHistory::apply(const QString &text, Change redo, Change undo, Merge merge)
 {
-    const int gesture = merge == Merge::WithinGesture ? m_gesture : kNoGesture;
+    const int gesture = merge == Merge::WithinGesture ? m_gesture
+                        : merge == Merge::WithPrevious ? kSeries : kNoGesture;
     push(new Edit(text, std::move(redo), std::move(undo), gesture));
 }
 

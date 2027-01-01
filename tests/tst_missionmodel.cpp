@@ -223,7 +223,7 @@ void TestMissionModel::everyEditCanBeUndone()
     QList<Plan> plans{plan()};
     while (history.count() < 300) {
         const int index = random.bounded(mission.count() + 1);
-        switch (random.bounded(15)) {
+        switch (random.bounded(16)) {
         case 0: mission.clear(); break;
         case 1: mission.replace({{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}, QStringLiteral("load")); break;
         case 2: case 3: mission.remove(index); break;
@@ -233,10 +233,14 @@ void TestMissionModel::everyEditCanBeUndone()
         case 7: case 8: edit(survey); break;
         case 9: case 10: edit(fence); break;
         case 11: mission.insert(index, coordinate(), coordinate()); break;
+        case 12: case 13: mission.nudge(index, coordinate(), coordinate()); break;
         default: mission.append(coordinate(), coordinate()); break;
         }
+        // A nudge can join the step before it.
         if (history.count() == plans.size())
             plans.append(plan());
+        else
+            plans.last() = plan();
     }
 
     for (qsizetype i = plans.size() - 1; i > 0; --i) {
