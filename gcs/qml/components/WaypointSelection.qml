@@ -8,7 +8,7 @@ ItemSelectionModel {
     signal picked(int row, Item view)
 
     function pick(row, view) {
-        select(Gcs.mission.index(row, 0), ItemSelectionModel.ClearAndSelect)
+        setCurrentIndex(Gcs.mission.index(row, 0), ItemSelectionModel.ClearAndSelect)
         picked(row, view)
     }
 

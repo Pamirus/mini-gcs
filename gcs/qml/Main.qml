@@ -78,6 +78,7 @@ ApplicationWindow {
 
         MapView {
             id: map
+            focus: true
             selection: waypointSelection
             Layout.fillWidth: true
             Layout.fillHeight: true

@@ -116,6 +116,27 @@ Item {
         proj.centerOn(waypoint.y, waypoint.x)
     }
 
+    // Moves the selected waypoint by one pixel, or the map if none is selected. With Shift ten times as far.
+    function moveBy(x, y, event) {
+        const step = event.modifiers & Qt.ShiftModifier ? 10 : 1
+        if (!selection.hasSelection) {
+            followVehicle = false
+            proj.panBy(-50 * step * x, -50 * step * y)
+            return
+        }
+        const row = selection.currentIndex.row
+        const waypoint = Gcs.mission.path[row]
+        const from = proj.toScreen(waypoint.y, waypoint.x)
+        const to = proj.toCoordinate(from.x + step * x, from.y + step * y)
+        Gcs.mission.nudge(row, to.latitude, to.longitude)
+        showWaypoint(row)
+    }
+
+    Keys.onLeftPressed: (event) => moveBy(-1, 0, event)
+    Keys.onRightPressed: (event) => moveBy(1, 0, event)
+    Keys.onUpPressed: (event) => moveBy(0, -1, event)
+    Keys.onDownPressed: (event) => moveBy(0, 1, event)
+
     Rectangle {
         anchors.fill: parent
         color: "#0f1418"
@@ -315,6 +336,7 @@ Item {
         property bool dragging: false
 
         onPressed: (mouse) => {
+            root.forceActiveFocus()
             pressPosition = Qt.point(mouse.x, mouse.y)
             lastPosition = pressPosition
             dragging = false
@@ -352,6 +374,7 @@ Item {
         preventStealing: true
 
         onPressed: (mouse) => {
+            root.forceActiveFocus()
             if (mouse.button === Qt.RightButton) {
                 Qt.callLater(() => dragArea.removeRequested())
                 return
@@ -581,6 +604,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            onPressed: root.forceActiveFocus()
             onClicked: button.clicked()
         }
         Shortcut {

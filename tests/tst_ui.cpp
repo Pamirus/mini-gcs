@@ -34,6 +34,8 @@ private slots:
     void clickOnTheMapSelectsAWaypoint();
     void clickDoesNotMoveAWaypoint();
     void keysPressTheButtonsOnTheMap();
+    void arrowKeysMoveTheSelectedWaypoint();
+    void clickOnTheMapTakesTheKeyboard();
     void buttonsAreAboveTheMarkers();
     void undoButtonsAndKeys();
     void deleteOnTheMapCanBeUndone();
@@ -316,6 +318,62 @@ void TestUi::keysPressTheButtonsOnTheMap()
     press(Qt::Key_Minus);
     QCOMPARE(tool(), QStringLiteral("pan"));
     QCOMPARE(m_projection->zoomLevel(), zoom);
+}
+
+void TestUi::arrowKeysMoveTheSelectedWaypoint()
+{
+    MissionModel *mission = m_core->mission();
+    mission->append(39.9215, 32.8535);
+    const MissionModel::Waypoint before = mission->waypoints().first();
+    const auto position = [&] { return onMap(mission->waypoints().first()); };
+    const QPoint start = position();
+
+    // They move the map as long as nothing is selected.
+    m_map->setProperty("followVehicle", true);
+    press(Qt::Key_Left);
+    QVERIFY(!m_map->property("followVehicle").toBool());
+    press(Qt::Key_Down, Qt::ShiftModifier);
+    QCOMPARE(position(), start + QPoint(50, -500));
+    press(Qt::Key_Right);
+    press(Qt::Key_Up, Qt::ShiftModifier);
+    QCOMPARE(position(), start);
+    QVERIFY(mission->waypoints().first() == before);
+
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, start);
+    press(Qt::Key_Right);
+    press(Qt::Key_Down);
+    press(Qt::Key_Up, Qt::ShiftModifier);
+    QCOMPARE(position(), start + QPoint(1, -9));
+    press(QKeySequence::Undo);
+    QVERIFY(mission->waypoints().first() == before);
+
+    // The map follows when the waypoint gets to the edge.
+    for (int i = 0; i < 60; ++i)
+        press(Qt::Key_Up, Qt::ShiftModifier);
+    QVERIFY(mission->waypoints().first().latitude > before.latitude);
+    QVERIFY(m_map->contains(m_map->mapFromScene(position())));
+}
+
+void TestUi::clickOnTheMapTakesTheKeyboard()
+{
+    const QPoint field = centerOf(defaultAltitudeBox());
+    const QPoint middle = centerOf(m_map);
+    const auto *button = m_window->findChild<QQuickItem *>(QStringLiteral("undoButton"));
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, field);
+    type(QStringLiteral("80"));
+    m_map->setProperty("tool", QStringLiteral("waypoint"));
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, middle);
+    // The number that was being typed is set before the waypoint is added.
+    QCOMPARE(m_core->mission()->waypoints().first().altitude, 80.0);
+
+    const QPoint empty = middle + QPoint(0, 100);
+    const QPoint marker = middle;
+    for (const QPoint place : {empty, marker, centerOf(button)}) {
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, field);
+        QVERIFY(!m_map->hasActiveFocus());
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, place);
+        QVERIFY(m_map->hasActiveFocus());
+    }
 }
 
 void TestUi::buttonsAreAboveTheMarkers()
