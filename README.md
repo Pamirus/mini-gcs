@@ -13,6 +13,7 @@ using a simple binary protocol.
 - A click on the route adds a waypoint between two others
 - A waypoint selected in the list is selected on the map too, and the other way round
 - Keyboard shortcuts for the map and the selected waypoint, `?` lists them
+- All controls have names for screen readers, and the Tab key reaches the map and its buttons
 - Survey (lawnmower) pattern generation and geofence check
 - Undo and redo for everything drawn on the map
 - Missions can be saved to a file and opened again, also by dropping the file on the window

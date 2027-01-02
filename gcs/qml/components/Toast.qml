@@ -9,6 +9,9 @@ Rectangle {
         root.tint = Theme.severityColor(severity)
         root.opacity = 1
         hideTimer.restart()
+        // Screen readers say it aloud, since Qt 6.8.
+        if (root.Accessible.announce)
+            root.Accessible.announce(message)
     }
 
     property color tint: Theme.accent

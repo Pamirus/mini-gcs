@@ -63,6 +63,7 @@ private slots:
     void everyControlHasANameOfItsOwn();
     void keysAndScreenReaderMoveTheReplay();
     void screenReaderReadsTheTelemetry();
+    void screenReaderSaysNewMessages();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
@@ -938,6 +939,23 @@ void TestUi::screenReaderReadsTheTelemetry()
     for (const char *value :
          {"Loss 0.0 %", "Link lost", "Battery - 0.0V  0A", "Link - LQ 100 %", "Alt 0.0 m", "Home -"})
         QVERIFY2(findByName(m_window->contentItem(), QLatin1String(value)), value);
+}
+
+void TestUi::screenReaderSaysNewMessages()
+{
+#if QT_VERSION < QT_VERSION_CHECK(6, 8, 0)
+    QSKIP("Qt can say a message aloud since 6.8.");
+#else
+    static QStringList said;
+    const auto previous = QAccessible::installUpdateHandler([](QAccessibleEvent *event) {
+        if (event->type() == QAccessible::Announcement)
+            said.append(static_cast<QAccessibleAnnouncementEvent *>(event)->message());
+    });
+    QVERIFY(!m_core->openMission(QUrl::fromLocalFile(QStringLiteral("/missing.mission"))));
+    QAccessible::installUpdateHandler(previous);
+    QCOMPARE(said.size(), 1);
+    QVERIFY(said.first().contains(QStringLiteral("missing.mission")));
+#endif
 }
 
 QTEST_MAIN(TestUi)
