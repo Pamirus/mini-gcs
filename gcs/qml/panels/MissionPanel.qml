@@ -151,6 +151,7 @@ Item {
             Layout.fillWidth: true
             visible: root.transfer.busy
             value: root.transfer.progress
+            Accessible.name: qsTr("Mission transfer")
         }
 
         WaypointList {
@@ -178,6 +179,7 @@ Item {
             }
             Button {
                 text: qsTr("Clear")
+                Accessible.name: qsTr("Clear mission")
                 flat: true
                 enabled: root.mission.count > 0
                 onClicked: root.mission.clear()
@@ -246,6 +248,7 @@ Item {
                 SectionLabel { text: qsTr("Geofence"); Layout.fillWidth: true }
                 Button {
                     text: qsTr("Clear")
+                    Accessible.name: qsTr("Clear geofence")
                     flat: true
                     enabled: Gcs.geofence.count > 0
                     implicitHeight: 32

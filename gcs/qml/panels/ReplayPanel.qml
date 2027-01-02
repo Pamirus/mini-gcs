@@ -56,9 +56,11 @@ Item {
                 required property string modelData
                 width: ListView.view.width - 8
                 height: 34
+                text: modelData
                 highlighted: root.replay.fileName === modelData
+                Accessible.role: Accessible.Button
                 contentItem: Text {
-                    text: logItem.modelData
+                    text: logItem.text
                     color: logItem.highlighted ? Theme.accent : Theme.text
                     font.pixelSize: 12
                     font.family: Theme.monoFont
@@ -98,6 +100,7 @@ Item {
                 }
                 Button {
                     text: qsTr("Close")
+                    Accessible.name: qsTr("Close the log")
                     flat: true
                     implicitHeight: 34
                     onClicked: Gcs.closeReplay()
@@ -117,6 +120,7 @@ Item {
                     model: ["1x", "2x", "4x", "8x"]
                     implicitWidth: 86
                     implicitHeight: 38
+                    Accessible.name: qsTr("Speed %1").arg(displayText)
                     currentIndex: Math.max(0, [1, 2, 4, 8].indexOf(root.replay.speed))
                     onActivated: (index) => root.replay.speed = [1, 2, 4, 8][index]
                 }

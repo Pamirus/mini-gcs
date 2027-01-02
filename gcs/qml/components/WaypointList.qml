@@ -177,6 +177,7 @@ ListView {
                     implicitWidth: 32
                     implicitHeight: 32
                     font.pixelSize: 12
+                    Accessible.name: qsTr("Delete waypoint %1").arg(row.index + 1)
                     onClicked: Gcs.mission.remove(row.index)
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Delete waypoint")

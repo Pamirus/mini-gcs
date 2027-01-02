@@ -63,6 +63,7 @@ ColumnLayout {
         }
         CommandButton {
             text: qsTr("MISSION")
+            Accessible.name: qsTr("Start mission")
             highlighted: Gcs.mission.synced && root.vehicle.mode !== "MISSION"
             onClicked: Gcs.link.startMission()
         }
@@ -72,6 +73,7 @@ ColumnLayout {
         }
         CommandButton {
             text: qsTr("RTL")
+            Accessible.name: qsTr("Return to launch")
             Material.accent: Theme.warning
             highlighted: root.vehicle.mode === "RTL"
             onClicked: Gcs.link.returnToLaunch()

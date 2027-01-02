@@ -8,6 +8,7 @@
 
 #include <QAccessible>
 #include <QDataStream>
+#include <QFileInfo>
 #include <QMimeData>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
@@ -59,6 +60,7 @@ private slots:
     void screenReaderPressesTheButtonsOnTheMap();
     void screenReaderChangesAnAltitude();
     void screenReaderOpensATab();
+    void everyControlHasANameOfItsOwn();
     void keysAndScreenReaderMoveTheReplay();
 
 private:
@@ -874,6 +876,32 @@ void TestUi::screenReaderOpensATab()
         QVERIFY2(act(findByName(bar, QLatin1String(name)), QAccessibleActionInterface::pressAction()), name);
         QCOMPARE(bar->property("currentIndex").toInt(), index++);
     }
+}
+
+void TestUi::everyControlHasANameOfItsOwn()
+{
+    // A waypoint and a log, so that their rows are there too.
+    m_core->mission()->append(39.9215, 32.8535);
+    QTRY_VERIFY(altitudeBox());
+    QTemporaryFile log(m_core->logDirectory() + QStringLiteral("/XXXXXX.mgl"));
+    QVERIFY(log.open());
+    m_core->refreshRecordings();
+
+    QStringList names;
+    findItem(m_window->contentItem(), [&names](QQuickItem *item) {
+        for (const char *type : {"QQuickAbstractButton", "QQuickSpinBox", "QQuickComboBox", "QQuickSlider",
+                                 "QQuickProgressBar"}) {
+            if (item->inherits(type))
+                names.append(nameOf(item));
+        }
+        return false;
+    });
+    QVERIFY(names.contains(QStringLiteral("Delete waypoint 1")));
+    QVERIFY(names.contains(QStringLiteral("Undo: add waypoint 1")));
+    QVERIFY(names.contains(QFileInfo(log).fileName()));
+    const QRegularExpression word(QStringLiteral("[a-zA-Z]{2}"));
+    for (const QString &name : std::as_const(names))
+        QVERIFY2(name.contains(word) && names.count(name) == 1, qPrintable(name));
 }
 
 void TestUi::keysAndScreenReaderMoveTheReplay()
