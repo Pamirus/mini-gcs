@@ -44,8 +44,10 @@ Item {
         ListView {
             id: logs
             Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: 60
             Layout.preferredHeight: root.replay.active ? 110 : -1
-            Layout.fillHeight: !root.replay.active
+            Layout.maximumHeight: root.replay.active ? 110 : Number.POSITIVE_INFINITY
             clip: true
             spacing: 2
             model: Gcs.recordings
@@ -158,7 +160,8 @@ Item {
             AnalysisChart {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.minimumHeight: 120
+                Layout.preferredHeight: 120
+                Layout.minimumHeight: 90
                 Accessible.role: Accessible.Graphic
                 Accessible.name: qsTr("Chart of the altitude and the battery")
                 primarySeries: root.replay.altitudeSeries

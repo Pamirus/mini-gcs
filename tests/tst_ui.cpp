@@ -67,8 +67,10 @@ private slots:
     void screenReaderSaysNewMessages();
     void commandsFitIntoASmallWindow();
     void wheelScrollsALowPanel();
+    void replayFitsIntoASmallWindow();
 
 private:
+    void openALog();
     void drawEverything();
     void waitForFrame();
     void resizeWindow(const QSize &size);
@@ -245,6 +247,21 @@ void TestUi::acceptDialog(QObject *dialog)
     QTRY_VERIFY(dialog->property("visible").toBool());
     QMetaObject::invokeMethod(dialog, "accept");
     QTRY_VERIFY(!dialog->property("visible").toBool());
+}
+
+// Shows the start of a log of one minute.
+void TestUi::openALog()
+{
+    QTemporaryFile log;
+    QVERIFY(log.open());
+    log.write(telemetrylog::kMagic, telemetrylog::kMagicSize);
+    QDataStream stream(&log);
+    stream.setVersion(telemetrylog::kStreamVersion);
+    stream << qint64(0) << QByteArray() << qint64(60000) << QByteArray();
+    log.close();
+    QVERIFY(m_core->openReplay(log.fileName()));
+    m_core->replay()->pause();
+    m_core->replay()->seek(0);
 }
 
 // Twelve waypoints with a survey area and a fence around them.
@@ -961,18 +978,7 @@ void TestUi::everyControlHasANameOfItsOwn()
 
 void TestUi::keysAndScreenReaderMoveTheReplay()
 {
-    // A log of one minute.
-    QTemporaryFile log;
-    QVERIFY(log.open());
-    log.write(telemetrylog::kMagic, telemetrylog::kMagicSize);
-    QDataStream stream(&log);
-    stream.setVersion(telemetrylog::kStreamVersion);
-    stream << qint64(0) << QByteArray() << qint64(60000) << QByteArray();
-    log.close();
-    QVERIFY(m_core->openReplay(log.fileName()));
-    m_core->replay()->pause();
-    m_core->replay()->seek(0);
-
+    openALog();
     QQuickItem *slider = findByType(m_window->contentItem(), "QQuickSlider");
     QVERIFY(slider);
     slider->forceActiveFocus();
@@ -1035,6 +1041,16 @@ void TestUi::wheelScrollsALowPanel()
     resizeWindow({1480, 920});
     QVERIFY(isInSight(button));
     QVERIFY(isInSight(findByName(m_window->contentItem(), QStringLiteral("Open…"))));
+}
+
+void TestUi::replayFitsIntoASmallWindow()
+{
+    openALog();
+    resizeWindow({1280, 640});
+    for (const char *name : {"Record", "Close the log", "Position", "Duration 1:00", "Packets 0"}) {
+        const QQuickItem *item = findByName(m_window->contentItem(), QLatin1String(name));
+        QVERIFY2(item && isInSight(item), name);
+    }
 }
 
 QTEST_MAIN(TestUi)
