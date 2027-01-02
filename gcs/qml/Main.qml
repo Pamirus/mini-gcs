@@ -133,9 +133,13 @@ ApplicationWindow {
                 anchors.margins: 12
                 spacing: 10
 
+                // It gives way when the window is too low for everything.
                 ArtificialHorizon {
                     Layout.fillWidth: true
+                    Layout.fillHeight: true
                     Layout.preferredHeight: 300
+                    Layout.minimumHeight: 180
+                    Layout.maximumHeight: 300
                     roll: Gcs.vehicle.roll
                     pitch: Gcs.vehicle.pitch
                     heading: Gcs.vehicle.yaw

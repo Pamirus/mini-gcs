@@ -14,6 +14,7 @@
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
@@ -64,8 +65,12 @@ private slots:
     void keysAndScreenReaderMoveTheReplay();
     void screenReaderReadsTheTelemetry();
     void screenReaderSaysNewMessages();
+    void commandsFitIntoASmallWindow();
 
 private:
+    void waitForFrame();
+    void resizeWindow(const QSize &size);
+    void makeWindowSmall();
     QPoint onMap(double latitude, double longitude) const;
     QPoint onMap(const MissionModel::Waypoint &waypoint) const { return onMap(waypoint.latitude, waypoint.longitude); }
     QQuickItem *missionList() const;
@@ -126,6 +131,19 @@ static bool act(QQuickItem *control, const QString &action)
         || !accessible->actionInterface()->actionNames().contains(action))
         return false;
     accessible->actionInterface()->doAction(action);
+    return true;
+}
+
+// Whether all of the item can be seen. The window, or a list or panel around the item, could cut something off.
+static bool isInSight(const QQuickItem *item)
+{
+    const QRectF place = item->mapRectToScene({0, 0, item->width(), item->height()});
+    if (!QRectF(QPointF(), item->window()->size()).contains(place))
+        return false;
+    for (const QQuickItem *view = item->parentItem(); view; view = view->parentItem()) {
+        if (view->clip() && !view->mapRectToScene({0, 0, view->width(), view->height()}).contains(place))
+            return false;
+    }
     return true;
 }
 
@@ -225,6 +243,26 @@ void TestUi::acceptDialog(QObject *dialog)
     QTRY_VERIFY(dialog->property("visible").toBool());
     QMetaObject::invokeMethod(dialog, "accept");
     QTRY_VERIFY(!dialog->property("visible").toBool());
+}
+
+// The layouts follow a change with the next frame.
+void TestUi::waitForFrame()
+{
+    QSignalSpy frame(m_window, &QQuickWindow::frameSwapped);
+    QVERIFY(frame.wait());
+}
+
+void TestUi::resizeWindow(const QSize &size)
+{
+    m_window->resize(size);
+    QTRY_COMPARE(m_window->contentItem()->size().toSize(), size);
+    waitForFrame();
+}
+
+void TestUi::makeWindowSmall()
+{
+    m_window->setMinimumSize({1200, 600});
+    resizeWindow(m_window->minimumSize());
 }
 
 void TestUi::markersFollowTheMap()
@@ -956,6 +994,15 @@ void TestUi::screenReaderSaysNewMessages()
     QCOMPARE(said.size(), 1);
     QVERIFY(said.first().contains(QStringLiteral("missing.mission")));
 #endif
+}
+
+void TestUi::commandsFitIntoASmallWindow()
+{
+    makeWindowSmall();
+    for (const char *name : {"ARM", "Return to launch", "LAND", "Takeoff altitude (m)"}) {
+        const QQuickItem *control = findByName(m_window->contentItem(), QLatin1String(name));
+        QVERIFY2(control && isInSight(control), name);
+    }
 }
 
 QTEST_MAIN(TestUi)
