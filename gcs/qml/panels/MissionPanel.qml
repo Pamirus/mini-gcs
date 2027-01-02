@@ -92,10 +92,8 @@ Item {
         }
     }
 
-    ColumnLayout {
+    PanelColumn {
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 10
 
         RowLayout {
             Layout.fillWidth: true

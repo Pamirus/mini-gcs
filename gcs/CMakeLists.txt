@@ -30,6 +30,7 @@ qt_add_qml_module(gcs_core
         qml/components/CommandBar.qml
         qml/components/MapView.qml
         qml/components/NumberBox.qml
+        qml/components/PanelColumn.qml
         qml/components/SectionLabel.qml
         qml/components/ShortcutList.qml
         qml/components/SignalIndicator.qml

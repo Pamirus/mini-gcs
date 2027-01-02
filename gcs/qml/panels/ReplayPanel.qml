@@ -27,10 +27,8 @@ Item {
         }
     }
 
-    ColumnLayout {
+    PanelColumn {
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 10
 
         SectionLabel { text: qsTr("Recording") }
         Button {

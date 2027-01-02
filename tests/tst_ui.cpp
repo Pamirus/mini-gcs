@@ -66,8 +66,10 @@ private slots:
     void screenReaderReadsTheTelemetry();
     void screenReaderSaysNewMessages();
     void commandsFitIntoASmallWindow();
+    void wheelScrollsALowPanel();
 
 private:
+    void drawEverything();
     void waitForFrame();
     void resizeWindow(const QSize &size);
     void makeWindowSmall();
@@ -243,6 +245,17 @@ void TestUi::acceptDialog(QObject *dialog)
     QTRY_VERIFY(dialog->property("visible").toBool());
     QMetaObject::invokeMethod(dialog, "accept");
     QTRY_VERIFY(!dialog->property("visible").toBool());
+}
+
+// Twelve waypoints with a survey area and a fence around them.
+void TestUi::drawEverything()
+{
+    for (int i = 0; i < 12; ++i)
+        m_core->mission()->append(39.9205 + i * 0.0002, 32.8535);
+    for (const QPointF &corner : {QPointF(39.9200, 32.8525), QPointF(39.9230, 32.8525), QPointF(39.9230, 32.8545)}) {
+        m_core->surveyArea()->append(corner.x(), corner.y());
+        m_core->geofence()->append(corner.x(), corner.y());
+    }
 }
 
 // The layouts follow a change with the next frame.
@@ -1004,6 +1017,24 @@ void TestUi::commandsFitIntoASmallWindow()
         QVERIFY2(control && isInSight(control), name);
         QVERIFY2(control->width() >= control->implicitWidth(), name);
     }
+}
+
+void TestUi::wheelScrollsALowPanel()
+{
+    drawEverything();
+    makeWindowSmall();
+    const QQuickItem *button = findByName(m_window->contentItem(), QStringLiteral("Clear geofence"));
+    QVERIFY(button && !isInSight(button));
+
+    const QPoint besideTheList = centerOf(findByName(m_window->contentItem(), QStringLiteral("Generate")));
+    for (int i = 0; i < 10; ++i)
+        QTest::wheelEvent(m_window, besideTheList, {0, -120});
+    QTRY_VERIFY(isInSight(button));
+
+    // With more room there is nothing to scroll.
+    resizeWindow({1480, 920});
+    QVERIFY(isInSight(button));
+    QVERIFY(isInSight(findByName(m_window->contentItem(), QStringLiteral("Open…"))));
 }
 
 QTEST_MAIN(TestUi)
