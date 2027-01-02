@@ -29,6 +29,11 @@ jobs:
       - name: Build
         run: cmake --build build --parallel
 
+      - name: Check the translation
+        run: |
+          cmake --build build --target update_translations
+          git diff --exit-code
+
       - name: Test
         run: ctest --test-dir build --output-on-failure
         env:

@@ -47,6 +47,13 @@ qt_add_qml_module(gcs_core
 target_include_directories(gcs_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/core)
 target_link_libraries(gcs_core PUBLIC gcs_common Qt6::Core Qt6::Network Qt6::Quick)
 
+# New texts get into the file with: cmake --build build --target update_translations
+qt_add_translations(gcs_core
+    SOURCE_TARGETS gcs_core gcs_common
+    TS_FILES ${CMAKE_CURRENT_SOURCE_DIR}/i18n/mini-gcs_tr.ts
+    LUPDATE_OPTIONS -locations none -no-obsolete
+)
+
 qt_add_executable(mini-gcs main.cpp)
 target_compile_definitions(mini-gcs PRIVATE MINIGCS_VERSION="${PROJECT_VERSION}")
 target_link_libraries(mini-gcs PRIVATE gcs_core gcs_coreplugin Qt6::Gui Qt6::Quick Qt6::QuickControls2)

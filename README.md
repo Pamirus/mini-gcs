@@ -25,7 +25,7 @@ using a simple binary protocol.
 
 ## Build
 
-Needs Qt 6.5+ and CMake 3.21+.
+Needs Qt 6.5+ with the Linguist tools, and CMake 3.21+.
 
     cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=<path to Qt>
     cmake --build build
@@ -57,6 +57,8 @@ Logs are saved under the app data folder (`~/.local/share/mini-gcs/mini-gcs/logs
 - Packet loss is calculated from gaps in the sequence numbers.
 - Logs keep the raw datagrams with timestamps, so replay goes through the same parser as live data.
 - Mission files are JSON with the waypoints, the survey area and the geofence. Altitudes are in metres above home.
+- The texts in the code are English, the Turkish ones are in `gcs/i18n`. After changing a text, run
+  `cmake --build build --target update_translations` and translate what is new.
 - Survey: rotate the polygon so the lines are horizontal, intersect each line with the edges, alternate direction.
 
 ## Layout
@@ -64,6 +66,7 @@ Logs are saved under the app data folder (`~/.local/share/mini-gcs/mini-gcs/logs
     common/     protocol + geo helpers (used by both apps)
     sim/        simulator
     gcs/core/   C++ side of the GCS
+    gcs/i18n/   translations
     gcs/qml/    UI
     tests/      Qt Test
 
