@@ -885,6 +885,8 @@ void TestUi::everyControlHasANameOfItsOwn()
     QTRY_VERIFY(altitudeBox());
     QTemporaryFile log(m_core->logDirectory() + QStringLiteral("/XXXXXX.mgl"));
     QVERIFY(log.open());
+    // On Linux the file is not in the folder before somebody asks for its name.
+    const QString logName = QFileInfo(log).fileName();
     m_core->refreshRecordings();
 
     QStringList names;
@@ -898,7 +900,7 @@ void TestUi::everyControlHasANameOfItsOwn()
     });
     QVERIFY(names.contains(QStringLiteral("Delete waypoint 1")));
     QVERIFY(names.contains(QStringLiteral("Undo: add waypoint 1")));
-    QVERIFY(names.contains(QFileInfo(log).fileName()));
+    QVERIFY(names.contains(logName));
     const QRegularExpression word(QStringLiteral("[a-zA-Z]{2}"));
     for (const QString &name : std::as_const(names))
         QVERIFY2(name.contains(word) && names.count(name) == 1, qPrintable(name));
