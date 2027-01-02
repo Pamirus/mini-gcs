@@ -39,6 +39,8 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredWidth: 1
         implicitHeight: 42
+        leftPadding: 8
+        rightPadding: 8
         enabled: root.enabledCommands
         font.pixelSize: 12
         font.bold: true

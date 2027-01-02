@@ -999,9 +999,10 @@ void TestUi::screenReaderSaysNewMessages()
 void TestUi::commandsFitIntoASmallWindow()
 {
     makeWindowSmall();
-    for (const char *name : {"ARM", "Return to launch", "LAND", "Takeoff altitude (m)"}) {
+    for (const char *name : {"ARM", "TAKEOFF", "Return to launch", "LAND", "Takeoff altitude (m)"}) {
         const QQuickItem *control = findByName(m_window->contentItem(), QLatin1String(name));
         QVERIFY2(control && isInSight(control), name);
+        QVERIFY2(control->width() >= control->implicitWidth(), name);
     }
 }
 
