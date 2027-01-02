@@ -69,6 +69,7 @@ private slots:
     void tabReachesEverythingInASmallWindow();
     void wheelScrollsALowPanel();
     void replayFitsIntoASmallWindow();
+    void surveySettingsComeWithTheArea();
 
 private:
     void openALog();
@@ -1071,6 +1072,22 @@ void TestUi::replayFitsIntoASmallWindow()
         const QQuickItem *item = findByName(m_window->contentItem(), QLatin1String(name));
         QVERIFY2(item && isInSight(item), name);
     }
+}
+
+void TestUi::surveySettingsComeWithTheArea()
+{
+    const QQuickItem *spacing = findByName(m_window->contentItem(), QStringLiteral("Line spacing (m)"));
+    const QQuickItem *button = findByName(m_window->contentItem(), QStringLiteral("Generate"));
+    QVERIFY(spacing && !spacing->isVisible());
+    QVERIFY(button && !button->isVisible());
+    m_core->surveyArea()->append(39.9215, 32.8535);
+    QVERIFY(spacing->isVisible() && button->isVisible());
+    QVERIFY(!button->isEnabled());
+    m_core->surveyArea()->append(39.9225, 32.8535);
+    m_core->surveyArea()->append(39.9225, 32.8545);
+    QVERIFY(button->isEnabled());
+    press(QKeySequence::Undo);
+    QVERIFY(!button->isEnabled());
 }
 
 QTEST_MAIN(TestUi)

@@ -207,6 +207,7 @@ Item {
             }
             LabeledSpin {
                 id: spacingInput
+                visible: Gcs.surveyArea.count > 0
                 label: qsTr("Line spacing")
                 unit: "m"
                 from: 10
@@ -216,6 +217,7 @@ Item {
             }
             LabeledSpin {
                 id: angleInput
+                visible: Gcs.surveyArea.count > 0
                 label: qsTr("Line angle")
                 unit: "°"
                 from: 0
@@ -224,6 +226,7 @@ Item {
                 value: 0
             }
             RowLayout {
+                visible: Gcs.surveyArea.count > 0
                 Layout.fillWidth: true
                 Button {
                     Layout.fillWidth: true
@@ -234,7 +237,6 @@ Item {
                 Button {
                     text: qsTr("Clear area")
                     flat: true
-                    enabled: Gcs.surveyArea.count > 0
                     onClicked: Gcs.surveyArea.clear()
                 }
             }
