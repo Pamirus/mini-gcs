@@ -12,6 +12,8 @@ Control {
     property string tool: "pan"
     property bool followVehicle: false
     property bool centeredOnce: false
+    // Without room for two panels beside each other at the bottom.
+    readonly property bool narrow: width < 600
     readonly property var cursorCoordinate:
         cursor.hovered ? proj.toCoordinate(cursor.point.position.x, cursor.point.position.y) : null
 
@@ -803,9 +805,8 @@ Control {
     }
 
     Panel {
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: 12
+        x: root.narrow ? 12 : root.width - width - 12
+        y: root.height - height - (root.narrow ? 52 : 12)
         width: hint.implicitWidth + 20
         height: 30
         Text {

@@ -233,7 +233,8 @@ ApplicationWindow {
     Toast {
         id: toast
         x: map.x + (map.width - width) / 2
-        y: parent.height - height - 60
+        y: parent.height - height - (map.narrow ? 96 : 60)
+        width: Math.min(implicitWidth, map.width - 24)
     }
 
     Connections {

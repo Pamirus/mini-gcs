@@ -70,6 +70,7 @@ private slots:
     void wheelScrollsALowPanel();
     void replayFitsIntoASmallWindow();
     void surveySettingsComeWithTheArea();
+    void hintsDoNotCoverTheCoordinates();
 
 private:
     void openALog();
@@ -1088,6 +1089,28 @@ void TestUi::surveySettingsComeWithTheArea()
     QVERIFY(button->isEnabled());
     press(QKeySequence::Undo);
     QVERIFY(!button->isEnabled());
+}
+
+void TestUi::hintsDoNotCoverTheCoordinates()
+{
+    makeWindowSmall();
+    // The longest hint, and the coordinates of the cursor.
+    press(Qt::Key_G);
+    QTest::mouseMove(m_window, centerOf(m_map));
+
+    const auto placeOf = [this](const QString &text) {
+        const QQuickItem *item = findItem(m_map, [&text](const QQuickItem *item) {
+            return item->property("text").toString().contains(text);
+        });
+        while (item && item->parentItem() != m_map)
+            item = item->parentItem();
+        return item ? item->mapRectToItem(m_map, {0, 0, item->width(), item->height()}) : QRectF();
+    };
+    QTRY_VERIFY(!placeOf(QStringLiteral(", 32.8")).isEmpty());
+    waitForFrame();
+    const QRectF hint = placeOf(QStringLiteral("Click: add fence corner"));
+    QVERIFY(QRectF(0, 0, m_map->width(), m_map->height()).contains(hint));
+    QVERIFY(!hint.intersects(placeOf(QStringLiteral(", 32.8"))));
 }
 
 QTEST_MAIN(TestUi)

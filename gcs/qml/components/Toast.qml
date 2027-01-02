@@ -16,7 +16,7 @@ Rectangle {
 
     property color tint: Theme.accent
 
-    width: Math.min(label.implicitWidth + 36, 520)
+    implicitWidth: Math.min(label.implicitWidth + 36, 520)
     height: label.height + 24
     radius: 6
     color: "#ee1c2430"
@@ -39,7 +39,7 @@ Rectangle {
     Text {
         id: label
         anchors.centerIn: parent
-        width: Math.min(implicitWidth, 484)
+        width: root.width - 36
         wrapMode: Text.Wrap
         maximumLineCount: 3
         elide: Text.ElideRight
