@@ -65,6 +65,7 @@ private slots:
     void keysAndScreenReaderMoveTheReplay();
     void screenReaderReadsTheTelemetry();
     void screenReaderSaysNewMessages();
+    void commandsFollowTheFlightMode();
     void smallScreenOpensAMaximizedWindow();
     void commandsFitIntoASmallWindow();
     void tabReachesEverythingInASmallWindow();
@@ -76,6 +77,7 @@ private slots:
 private:
     void openALog();
     void drawEverything();
+    void setFlightMode(proto::FlightMode mode, bool armed);
     void waitForFrame();
     void resizeWindow(const QSize &size);
     void makeWindowSmall();
@@ -280,6 +282,12 @@ void TestUi::drawEverything()
         m_core->surveyArea()->append(corner.x(), corner.y());
         m_core->geofence()->append(corner.x(), corner.y());
     }
+}
+
+void TestUi::setFlightMode(proto::FlightMode mode, bool armed)
+{
+    const QList<proto::Packet> packets = proto::FrameParser().feed(proto::encode(proto::Heartbeat{mode, armed}, 0));
+    m_core->vehicle()->handlePacket(packets.constFirst());
 }
 
 // The layouts follow a change with the next frame.
@@ -1021,6 +1029,23 @@ void TestUi::screenReaderSaysNewMessages()
     QCOMPARE(said.size(), 1);
     QVERIFY(said.first().contains(QStringLiteral("missing.mission")));
 #endif
+}
+
+void TestUi::commandsFollowTheFlightMode()
+{
+    const QQuickItem *mission = findByName(m_window->contentItem(), QStringLiteral("Start mission"));
+    const QQuickItem *back = findByName(m_window->contentItem(), QStringLiteral("Return to launch"));
+    QVERIFY(mission && back);
+    m_core->mission()->append(39.9215, 32.8535);
+    m_core->mission()->setOnVehicle(m_core->mission()->waypoints());
+
+    const auto isHighlighted = [](const QQuickItem *button) { return button->property("highlighted").toBool(); };
+    setFlightMode(proto::FlightMode::Hold, true);
+    QVERIFY(isHighlighted(mission) && !isHighlighted(back));
+    setFlightMode(proto::FlightMode::Mission, true);
+    QVERIFY(!isHighlighted(mission) && !isHighlighted(back));
+    setFlightMode(proto::FlightMode::ReturnToLaunch, true);
+    QVERIFY(isHighlighted(mission) && isHighlighted(back));
 }
 
 void TestUi::smallScreenOpensAMaximizedWindow()

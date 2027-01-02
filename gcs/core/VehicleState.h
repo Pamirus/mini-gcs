@@ -35,7 +35,9 @@ class VehicleState : public QObject
     Q_PROPERTY(double homeLatitude READ homeLatitude NOTIFY homeChanged)
     Q_PROPERTY(double homeLongitude READ homeLongitude NOTIFY homeChanged)
 
-    Q_PROPERTY(QString mode READ modeName NOTIFY statusChanged)
+    Q_PROPERTY(QString modeName READ modeName NOTIFY statusChanged)
+    Q_PROPERTY(bool onMission READ isOnMission NOTIFY statusChanged)
+    Q_PROPERTY(bool returning READ isReturning NOTIFY statusChanged)
     Q_PROPERTY(bool armed READ isArmed NOTIFY statusChanged)
     Q_PROPERTY(bool hasHeartbeat READ hasHeartbeat NOTIFY statusChanged)
 
@@ -70,6 +72,8 @@ public:
 
     QString modeName() const;
     proto::FlightMode mode() const { return m_heartbeat.mode; }
+    bool isOnMission() const { return mode() == proto::FlightMode::Mission; }
+    bool isReturning() const { return mode() == proto::FlightMode::ReturnToLaunch; }
     bool isArmed() const { return m_heartbeat.armed; }
     bool hasHeartbeat() const { return m_hasHeartbeat; }
 

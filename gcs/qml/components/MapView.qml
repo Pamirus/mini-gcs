@@ -257,7 +257,7 @@ Control {
             }
 
             const current = Gcs.mission.currentIndex
-            if (Gcs.vehicle.mode === "MISSION" && Gcs.vehicle.hasPosition && current >= 0
+            if (Gcs.vehicle.onMission && Gcs.vehicle.hasPosition && current >= 0
                     && current < Gcs.mission.count) {
                 const target = Gcs.mission.path[current]
                 const a = proj.toScreen(Gcs.vehicle.latitude, Gcs.vehicle.longitude)
@@ -317,7 +317,7 @@ Control {
                 proj.centerOn(root.vehicle.latitude, root.vehicle.longitude)
                 root.centeredOnce = true
             }
-            if (Gcs.vehicle.mode === "MISSION")
+            if (Gcs.vehicle.onMission)
                 overlay.requestPaint()
         }
     }

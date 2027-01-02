@@ -14,6 +14,8 @@
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
+#include <optional>
+
 struct MissionPlan;
 class QQmlEngine;
 class QJSEngine;
@@ -113,7 +115,7 @@ private:
     QStringList m_recordings;
     QString m_logDirectory;
 
-    QString m_lastMode;
+    std::optional<proto::FlightMode> m_lastMode;
     bool m_lastArmed = false;
     bool m_autoDownloadDone = false;
 };

@@ -89,7 +89,7 @@ Rectangle {
             blinking: !root.replay && !root.connected
         }
         Pill {
-            text: Gcs.vehicle.mode
+            text: Gcs.vehicle.modeName
             tint: Theme.accent
         }
         Pill {

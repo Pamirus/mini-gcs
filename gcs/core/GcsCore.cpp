@@ -283,10 +283,9 @@ void GcsCore::onVehicleStatusChanged()
     if (m_replay->isActive() || !m_vehicle->hasHeartbeat())
         return;
 
-    const QString mode = m_vehicle->modeName();
-    if (mode != m_lastMode) {
-        logEvent(tr("Flight mode: %1").arg(mode));
-        m_lastMode = mode;
+    if (m_vehicle->mode() != m_lastMode) {
+        m_lastMode = m_vehicle->mode();
+        logEvent(tr("Flight mode: %1").arg(m_vehicle->modeName()));
     }
     if (m_vehicle->isArmed() != m_lastArmed) {
         m_lastArmed = m_vehicle->isArmed();
