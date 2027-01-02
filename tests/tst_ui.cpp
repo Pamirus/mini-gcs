@@ -1,5 +1,6 @@
 #include "EditHistory.h"
 #include "GcsCore.h"
+#include "Language.h"
 #include "MapProjection.h"
 #include "MissionFile.h"
 #include "MissionModel.h"
@@ -96,6 +97,7 @@ private:
     void press(QKeySequence::StandardKey key) { QTest::keySequence(m_window, QKeySequence(key)); }
     void press(Qt::Key key, Qt::KeyboardModifiers modifiers = {}) { QTest::keyClick(m_window, key, modifiers); }
 
+    std::unique_ptr<Language> m_language;
     std::unique_ptr<GcsCore> m_core;
     std::unique_ptr<QQmlApplicationEngine> m_engine;
     QQuickWindow *m_window = nullptr;
@@ -176,6 +178,7 @@ void TestUi::init()
     // An error in QML is only a warning.
     QTest::failOnWarning(QRegularExpression(QStringLiteral("\\.qml:")));
 
+    m_language = std::make_unique<Language>(QStringList{QStringLiteral("en")});
     LinkConfig config;
     config.bindAddress = QHostAddress(QHostAddress::LocalHost);
     config.port = 0;
@@ -198,6 +201,7 @@ void TestUi::cleanup()
 {
     m_engine.reset();
     m_core.reset();
+    m_language.reset();
 }
 
 QPoint TestUi::onMap(double latitude, double longitude) const

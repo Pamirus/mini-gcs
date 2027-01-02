@@ -10,6 +10,7 @@ qt_add_qml_module(gcs_core
         core/EditHistory.h core/EditHistory.cpp
         core/GcsCore.h core/GcsCore.cpp
         core/GeoCoordinate.h
+        core/Language.h core/Language.cpp
         core/LinkManager.h core/LinkManager.cpp
         core/LinkWorker.h core/LinkWorker.cpp
         core/MapProjection.h core/MapProjection.cpp

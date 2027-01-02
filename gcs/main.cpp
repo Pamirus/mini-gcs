@@ -1,8 +1,10 @@
 #include "GcsCore.h"
+#include "Language.h"
 
 #include <QCommandLineParser>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QLocale>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -46,6 +48,7 @@ int main(int argc, char *argv[])
 
     QQuickStyle::setStyle(QStringLiteral("Material"));
 
+    Language language(QLocale::system().uiLanguages());
     GcsCore core(config);
 
     QQmlApplicationEngine engine;
