@@ -59,7 +59,7 @@ Rectangle {
             SectionLabel { text: qsTr("Battery") }
             Text {
                 id: percentLabel
-                text: root.active ? Math.round(root.percent) + " %" : "-"
+                text: root.active ? Theme.formatPercent(root.percent, 0) : "-"
                 color: root.levelColor
                 font.pixelSize: 18
                 font.bold: true

@@ -130,11 +130,11 @@ Rectangle {
             }
         }
 
-        Metric { label: qsTr("Rate"); value: Gcs.link.packetRate.toFixed(0) + " pkt/s" }
+        Metric { label: qsTr("Rate"); value: qsTr("%1 pkt/s").arg(Gcs.link.packetRate.toFixed(0)) }
         Metric { label: qsTr("Data"); value: (Gcs.link.byteRate / 1024).toFixed(1) + " KiB/s" }
         Metric {
             label: qsTr("Loss")
-            value: Gcs.link.lossPercent.toFixed(1) + " %"
+            value: Theme.formatPercent(Gcs.link.lossPercent, 1)
             valueColor: Gcs.link.lossPercent > 10 ? Theme.warning : Theme.text
         }
         Metric {

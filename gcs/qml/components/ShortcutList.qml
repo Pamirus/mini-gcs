@@ -94,7 +94,7 @@ Popup {
             Entry { text: qsTr("Move"); keys: qsTr("Arrow keys") }
             Entry { text: qsTr("Move farther"); keys: qsTr("Shift + arrow keys") }
             Entry { text: qsTr("Previous, next"); keys: qsTr("Page Up, Page Down") }
-            Entry { text: qsTr("Delete"); keys: qsTr("Delete") }
+            Entry { text: qsTr("Delete"); keys: qsTr("Delete", "key") }
             Entry { text: qsTr("Select none"); keys: qsTr("Esc") }
         }
         Section {

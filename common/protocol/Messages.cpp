@@ -1,5 +1,7 @@
 #include "Messages.h"
 
+#include <QCoreApplication>
+
 #include <cmath>
 
 namespace proto {
@@ -33,28 +35,28 @@ void readEnum(QDataStream &s, Enum &value, Enum last)
 QString displayName(FlightMode mode)
 {
     switch (mode) {
-    case FlightMode::Idle: return QStringLiteral("IDLE");
-    case FlightMode::Takeoff: return QStringLiteral("TAKEOFF");
-    case FlightMode::Hold: return QStringLiteral("HOLD");
-    case FlightMode::Mission: return QStringLiteral("MISSION");
-    case FlightMode::ReturnToLaunch: return QStringLiteral("RTL");
-    case FlightMode::Land: return QStringLiteral("LAND");
+    case FlightMode::Idle: return QCoreApplication::translate("proto", "IDLE");
+    case FlightMode::Takeoff: return QCoreApplication::translate("proto", "TAKEOFF");
+    case FlightMode::Hold: return QCoreApplication::translate("proto", "HOLD");
+    case FlightMode::Mission: return QCoreApplication::translate("proto", "MISSION");
+    case FlightMode::ReturnToLaunch: return QCoreApplication::translate("proto", "RTL");
+    case FlightMode::Land: return QCoreApplication::translate("proto", "LAND");
     }
-    return QStringLiteral("UNKNOWN");
+    return QCoreApplication::translate("proto", "UNKNOWN");
 }
 
 QString displayName(CommandType command)
 {
     switch (command) {
-    case CommandType::Arm: return QStringLiteral("ARM");
-    case CommandType::Disarm: return QStringLiteral("DISARM");
-    case CommandType::Takeoff: return QStringLiteral("TAKEOFF");
-    case CommandType::StartMission: return QStringLiteral("START MISSION");
-    case CommandType::Hold: return QStringLiteral("HOLD");
-    case CommandType::ReturnToLaunch: return QStringLiteral("RTL");
-    case CommandType::Land: return QStringLiteral("LAND");
+    case CommandType::Arm: return QCoreApplication::translate("proto", "ARM");
+    case CommandType::Disarm: return QCoreApplication::translate("proto", "DISARM");
+    case CommandType::Takeoff: return QCoreApplication::translate("proto", "TAKEOFF");
+    case CommandType::StartMission: return QCoreApplication::translate("proto", "START MISSION");
+    case CommandType::Hold: return QCoreApplication::translate("proto", "HOLD");
+    case CommandType::ReturnToLaunch: return QCoreApplication::translate("proto", "RTL");
+    case CommandType::Land: return QCoreApplication::translate("proto", "LAND");
     }
-    return QStringLiteral("UNKNOWN");
+    return QCoreApplication::translate("proto", "UNKNOWN");
 }
 
 QDataStream &operator<<(QDataStream &s, const Heartbeat &m)

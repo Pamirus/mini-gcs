@@ -56,7 +56,7 @@ Rectangle {
             }
             Text {
                 id: qualityLabel
-                text: qsTr("LQ %1 %").arg(Math.round(100 - root.lossPercent))
+                text: qsTr("LQ %1").arg(Theme.formatPercent(100 - root.lossPercent, 0))
                 color: Theme.textMuted
                 font.pixelSize: 11
                 font.family: Theme.monoFont

@@ -178,7 +178,10 @@ Item {
                 Stat { label: qsTr("Distance"); value: Theme.formatDistance(root.replay.summary.distance || 0) }
                 Stat { label: qsTr("Max alt"); value: (root.replay.summary.maxAltitude || 0).toFixed(1) + " m" }
                 Stat { label: qsTr("Max speed"); value: (root.replay.summary.maxSpeed || 0).toFixed(1) + " m/s" }
-                Stat { label: qsTr("Battery used"); value: (root.replay.summary.batteryUsed || 0).toFixed(1) + " %" }
+                Stat {
+                    label: qsTr("Battery used")
+                    value: Theme.formatPercent(root.replay.summary.batteryUsed || 0, 1)
+                }
                 Stat { label: qsTr("Packets"); value: root.replay.summary.packets || 0 }
             }
         }

@@ -38,6 +38,11 @@ QtObject {
         return m + ":" + String(s % 60).padStart(2, "0")
     }
 
+    // Some languages write the sign first.
+    function formatPercent(value, decimals) {
+        return qsTr("%1 %").arg(value.toFixed(decimals))
+    }
+
     function formatDistance(metres) {
         return metres >= 1000 ? (metres / 1000).toFixed(2) + " km" : Math.round(metres) + " m"
     }
