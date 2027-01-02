@@ -30,6 +30,8 @@ Popup {
         property alias sequence: shortcut.sequence
         property string keys: shortcut.nativeText
         spacing: 24
+        Accessible.role: Accessible.StaticText
+        Accessible.name: text + ": " + keys
 
         // It only writes the keys the way the platform does, for example ⌘Z.
         Shortcut {
@@ -61,6 +63,8 @@ Popup {
 
     component Section: ColumnLayout {
         property alias title: label.text
+        Accessible.role: Accessible.Grouping
+        Accessible.name: title
         Layout.alignment: Qt.AlignTop
         Layout.preferredWidth: 280
         spacing: 8

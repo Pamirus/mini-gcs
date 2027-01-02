@@ -156,6 +156,7 @@ ListView {
                 Text {
                     Layout.fillWidth: true
                     text: row.latitude.toFixed(5) + "\n" + row.longitude.toFixed(5)
+                    Accessible.name: qsTr("Waypoint %1: %2").arg(row.index + 1).arg(text)
                     color: Theme.textMuted
                     font.pixelSize: 10
                     font.family: Theme.monoFont

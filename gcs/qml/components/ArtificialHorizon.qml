@@ -20,6 +20,10 @@ Rectangle {
     color: "black"
     radius: 6
     clip: true
+    Accessible.role: Accessible.StaticText
+    Accessible.name: linkLost ? qsTr("Link lost")
+                              : qsTr("Roll %1°, pitch %2°, heading %3°")
+                                    .arg(Math.round(roll)).arg(Math.round(pitch)).arg(Math.round(heading) % 360)
 
     component ValueBox: Rectangle {
         id: box

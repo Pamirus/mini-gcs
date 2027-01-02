@@ -17,6 +17,8 @@ Rectangle {
     implicitHeight: 64
     radius: 6
     color: Theme.card
+    Accessible.role: Accessible.StaticText
+    Accessible.name: qsTr("Battery") + " " + percentLabel.text + " " + powerLabel.text
 
     RowLayout {
         anchors.fill: parent
@@ -56,6 +58,7 @@ Rectangle {
             spacing: 0
             SectionLabel { text: qsTr("Battery") }
             Text {
+                id: percentLabel
                 text: root.active ? Math.round(root.percent) + " %" : "-"
                 color: root.levelColor
                 font.pixelSize: 18
@@ -63,6 +66,7 @@ Rectangle {
                 font.family: Theme.monoFont
             }
             Text {
+                id: powerLabel
                 text: root.voltage.toFixed(1) + "V  " + Math.round(root.current) + "A"
                 color: Theme.textMuted
                 font.pixelSize: 11

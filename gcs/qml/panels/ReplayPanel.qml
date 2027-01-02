@@ -16,6 +16,8 @@ Item {
         property string label
         property string value
         Layout.fillWidth: true
+        Accessible.role: Accessible.StaticText
+        Accessible.name: label + " " + value
         SectionLabel { text: stat.label; font.pixelSize: 9 }
         Text {
             text: stat.value
@@ -70,7 +72,7 @@ Item {
                 onClicked: Gcs.openReplay(modelData)
             }
 
-            Text {
+            Label {
                 anchors.centerIn: parent
                 visible: logs.count === 0
                 width: parent.width - 20
@@ -90,7 +92,7 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
-                Text {
+                Label {
                     Layout.fillWidth: true
                     text: root.replay.fileName
                     color: Theme.text
@@ -124,7 +126,7 @@ Item {
                     currentIndex: Math.max(0, [1, 2, 4, 8].indexOf(root.replay.speed))
                     onActivated: (index) => root.replay.speed = [1, 2, 4, 8][index]
                 }
-                Text {
+                Label {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignRight
                     text: Theme.formatDuration(root.replay.position / 1000) + " / "
@@ -159,6 +161,8 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 120
+                Accessible.role: Accessible.Graphic
+                Accessible.name: qsTr("Chart of the altitude and the battery")
                 primarySeries: root.replay.altitudeSeries
                 secondarySeries: root.replay.batterySeries
                 duration: root.replay.duration / 1000

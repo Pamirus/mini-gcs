@@ -62,6 +62,7 @@ private slots:
     void screenReaderOpensATab();
     void everyControlHasANameOfItsOwn();
     void keysAndScreenReaderMoveTheReplay();
+    void screenReaderReadsTheTelemetry();
 
 private:
     QPoint onMap(double latitude, double longitude) const;
@@ -930,6 +931,13 @@ void TestUi::keysAndScreenReaderMoveTheReplay()
     QCOMPARE(m_core->replay()->position(), 15000.0);
     QVERIFY(act(slider, QAccessibleActionInterface::decreaseAction()));
     QCOMPARE(m_core->replay()->position(), 10000.0);
+}
+
+void TestUi::screenReaderReadsTheTelemetry()
+{
+    for (const char *value :
+         {"Loss 0.0 %", "Link lost", "Battery - 0.0V  0A", "Link - LQ 100 %", "Alt 0.0 m", "Home -"})
+        QVERIFY2(findByName(m_window->contentItem(), QLatin1String(value)), value);
 }
 
 QTEST_MAIN(TestUi)

@@ -19,6 +19,8 @@ Rectangle {
     implicitHeight: 64
     radius: 6
     color: Theme.card
+    Accessible.role: Accessible.StaticText
+    Accessible.name: qsTr("Link") + " " + strengthLabel.text + " " + qualityLabel.text
 
     RowLayout {
         anchors.fill: parent
@@ -45,6 +47,7 @@ Rectangle {
             spacing: 0
             SectionLabel { text: qsTr("Link") }
             Text {
+                id: strengthLabel
                 text: root.active ? Math.round(root.rssi) + " dBm" : "-"
                 color: root.levelColor
                 font.pixelSize: 18
@@ -52,6 +55,7 @@ Rectangle {
                 font.family: Theme.monoFont
             }
             Text {
+                id: qualityLabel
                 text: qsTr("LQ %1 %").arg(Math.round(100 - root.lossPercent))
                 color: Theme.textMuted
                 font.pixelSize: 11

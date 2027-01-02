@@ -27,6 +27,8 @@ Item {
                 height: text.implicitHeight + 12
                 radius: 3
                 color: Theme.card
+                Accessible.role: Accessible.StaticText
+                Accessible.name: modelData.time + " " + modelData.text
 
                 Rectangle {
                     width: 3

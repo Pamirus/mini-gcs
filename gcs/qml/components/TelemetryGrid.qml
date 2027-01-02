@@ -25,6 +25,8 @@ GridLayout {
         implicitHeight: 52
         radius: 6
         color: Theme.card
+        Accessible.role: Accessible.StaticText
+        Accessible.name: (label + " " + value + " " + unit).trim()
 
         Column {
             anchors.left: parent.left

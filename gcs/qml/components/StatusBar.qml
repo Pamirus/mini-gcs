@@ -28,7 +28,7 @@ Rectangle {
         color: Qt.rgba(tint.r, tint.g, tint.b, 0.15)
         border.color: tint
 
-        Text {
+        Label {
             id: label
             anchors.centerIn: parent
             color: pill.tint
@@ -51,6 +51,8 @@ Rectangle {
         property string label
         property string value
         property color valueColor: Theme.text
+        Accessible.role: Accessible.StaticText
+        Accessible.name: label + " " + value
         SectionLabel { text: metric.label; font.pixelSize: 9 }
         Text {
             text: metric.value
@@ -119,8 +121,9 @@ Rectangle {
                     NumberAnimation { to: 1.0; duration: 600 }
                 }
             }
-            Text {
+            Label {
                 text: "REC"
+                Accessible.name: qsTr("Recording")
                 color: Theme.danger
                 font.pixelSize: 12
                 font.bold: true

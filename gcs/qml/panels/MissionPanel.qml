@@ -121,7 +121,7 @@ Item {
                 color: Qt.rgba(tint.r, tint.g, tint.b, 0.15)
                 border.color: tint
                 visible: root.mission.count > 0 || root.transfer.busy
-                Text {
+                Label {
                     id: syncLabel
                     anchors.centerIn: parent
                     text: root.transfer.state === MissionTransfer.Uploading ? qsTr("UPLOADING")
@@ -134,7 +134,7 @@ Item {
             }
         }
 
-        Text {
+        Label {
             text: root.mission.count === 0
                   ? qsTr("No waypoints")
                   : qsTr("%1 waypoints, %2, ~%3 min")
@@ -198,7 +198,7 @@ Item {
 
         Card {
             SectionLabel { text: qsTr("Survey pattern") }
-            Text {
+            Label {
                 Layout.fillWidth: true
                 text: Gcs.surveyArea.valid
                       ? qsTr("Area: %1 corners").arg(Gcs.surveyArea.count)
@@ -255,7 +255,7 @@ Item {
                     onClicked: Gcs.geofence.clear()
                 }
             }
-            Text {
+            Label {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 font.pixelSize: 12
