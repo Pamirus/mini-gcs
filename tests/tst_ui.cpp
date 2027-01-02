@@ -66,6 +66,7 @@ private slots:
     void screenReaderReadsTheTelemetry();
     void screenReaderSaysNewMessages();
     void commandsFitIntoASmallWindow();
+    void tabReachesEverythingInASmallWindow();
     void wheelScrollsALowPanel();
     void replayFitsIntoASmallWindow();
 
@@ -1023,6 +1024,25 @@ void TestUi::commandsFitIntoASmallWindow()
         QVERIFY2(control && isInSight(control), name);
         QVERIFY2(control->width() >= control->implicitWidth(), name);
     }
+}
+
+void TestUi::tabReachesEverythingInASmallWindow()
+{
+    drawEverything();
+    makeWindowSmall();
+
+    QStringList reached;
+    for (const Qt::Key key : {Qt::Key_Tab, Qt::Key_Backtab}) {
+        do {
+            press(key);
+            QQuickItem *control = m_window->activeFocusItem();
+            reached.append(nameOf(control));
+            QVERIFY2(isInSight(control), qPrintable(reached.last()));
+        } while (!m_map->hasActiveFocus() && reached.size() < 200);
+    }
+    for (const char *name : {"Open…", "Delete waypoint 1", "Delete waypoint 12", "Line angle (°)", "Generate",
+                             "Clear geofence", "Takeoff altitude (m)"})
+        QVERIFY2(reached.contains(QString::fromUtf8(name)), name);
 }
 
 void TestUi::wheelScrollsALowPanel()

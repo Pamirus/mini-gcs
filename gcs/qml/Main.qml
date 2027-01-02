@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import MiniGcs
 
 ApplicationWindow {
@@ -23,6 +24,22 @@ ApplicationWindow {
     Material.background: Theme.panel
 
     header: StatusBar { onShortcutsClicked: shortcutList.open() }
+
+    // The Tab key can lead to a control that is out of sight.
+    onActiveFocusControlChanged: {
+        const control = activeFocusControl as T.Control
+        if (!control?.visualFocus)
+            return
+        for (let item = control.parent; item; item = item.parent) {
+            const view = item as Flickable
+            if (!view)
+                continue
+            const top = control.mapToItem(view.contentItem, 0, 0).y - 12
+            const bottom = top + control.height + 24
+            const wanted = Math.max(bottom - view.height, Math.min(view.contentY, top))
+            view.contentY = Math.max(view.originY, Math.min(wanted, view.originY + view.contentHeight - view.height))
+        }
+    }
 
     Shortcut {
         sequences: [StandardKey.Undo]
