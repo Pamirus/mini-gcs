@@ -13,8 +13,7 @@ ApplicationWindow {
     width: 1480
     height: 920
     minimumWidth: 1200
-    minimumHeight: 760
-    visible: true
+    minimumHeight: 600
     title: "mini-gcs"
     color: Theme.background
 
@@ -24,6 +23,18 @@ ApplicationWindow {
     Material.background: Theme.panel
 
     header: StatusBar { onShortcutsClicked: shortcutList.open() }
+
+    // With the title bar and the task bar this size does not fit on a small screen. There the window opens maximized,
+    // and it is small enough when the user makes it normal again.
+    Component.onCompleted: {
+        if (Screen.width < width || Screen.height < height + 80) {
+            width = minimumWidth
+            height = minimumHeight
+            showMaximized()
+        } else {
+            show()
+        }
+    }
 
     // The Tab key can lead to a control that is out of sight.
     onActiveFocusControlChanged: {

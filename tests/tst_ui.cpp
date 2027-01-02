@@ -65,6 +65,7 @@ private slots:
     void keysAndScreenReaderMoveTheReplay();
     void screenReaderReadsTheTelemetry();
     void screenReaderSaysNewMessages();
+    void smallScreenOpensAMaximizedWindow();
     void commandsFitIntoASmallWindow();
     void tabReachesEverythingInASmallWindow();
     void wheelScrollsALowPanel();
@@ -182,10 +183,13 @@ void TestUi::init()
     QVERIFY(!m_engine->rootObjects().isEmpty());
 
     m_window = qobject_cast<QQuickWindow *>(m_engine->rootObjects().constFirst());
+    // The screen of the offscreen platform is a small one.
+    m_window->showNormal();
     m_projection = m_window->findChild<MapProjection *>();
     m_map = qobject_cast<QQuickItem *>(m_projection->parent());
     m_window->requestActivate();
     QVERIFY(QTest::qWaitForWindowActive(m_window));
+    resizeWindow({1480, 920});
 }
 
 void TestUi::cleanup()
@@ -294,7 +298,8 @@ void TestUi::resizeWindow(const QSize &size)
 
 void TestUi::makeWindowSmall()
 {
-    m_window->setMinimumSize({1200, 600});
+    // What is left of 1280 x 720 without the title bar and the task bar.
+    QVERIFY(m_window->minimumWidth() <= 1280 && m_window->minimumHeight() <= 640);
     resizeWindow(m_window->minimumSize());
 }
 
@@ -1016,6 +1021,15 @@ void TestUi::screenReaderSaysNewMessages()
     QCOMPARE(said.size(), 1);
     QVERIFY(said.first().contains(QStringLiteral("missing.mission")));
 #endif
+}
+
+void TestUi::smallScreenOpensAMaximizedWindow()
+{
+    m_engine->loadFromModule("MiniGcs", "Main");
+    const auto *window = qobject_cast<QQuickWindow *>(m_engine->rootObjects().constLast());
+    QVERIFY(window != m_window);
+    const QSize screen = window->screen()->size();
+    QCOMPARE(window->visibility(), screen.height() < 1000 ? QWindow::Maximized : QWindow::Windowed);
 }
 
 void TestUi::commandsFitIntoASmallWindow()
